@@ -72,7 +72,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       <div className="wrap max-w-3xl space-y-6 py-8">
         <h1 className="disp glow text-6xl">Admin</h1>
         {abas}
-        {error && <p className="glass p-4 text-sm font-bold">Erro: {error.message}. Já rodou o SQL 0005 no Supabase?</p>}
+        {error && <p className="glass p-4 text-sm font-bold">Erro: {error.message}. Já rodou o SQL 0006_vip no Supabase?</p>}
         {!error && !pags?.length && <p className="font-semibold">Nenhum pagamento ainda.</p>}
         {pags?.map((g) => (
           <div key={g.id} className="glass flex flex-wrap items-center gap-3 p-4 text-sm">
