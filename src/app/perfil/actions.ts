@@ -42,6 +42,16 @@ export async function salvarPerfil(_: Estado, formData: FormData): Promise<Estad
   return { ok: true };
 }
 
+export async function mudarPedidos(formData: FormData) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/entrar?volta=/perfil");
+  await supabase.from("profiles").update({ aceita_pedidos: formData.get("aceita") === "1" }).eq("id", user.id);
+  revalidatePath("/perfil");
+}
+
 export async function registrarFoto(caminho: string): Promise<{ erro?: string }> {
   const supabase = await createClient();
   const {

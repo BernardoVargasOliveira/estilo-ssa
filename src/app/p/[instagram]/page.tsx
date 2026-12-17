@@ -3,11 +3,15 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { urlFoto } from "@/lib/fotos";
-import { capas } from "@/lib/dados";
+import { capas, rpcLista } from "@/lib/dados";
 import { FotoCard } from "@/components/FotoCard";
 import { Avatar } from "@/components/Avatar";
 import type { Foto, Perfil } from "@/lib/tipos";
 import { CopiarLink } from "./CopiarLink";
+import { BotaoCurtir } from "@/components/BotaoCurtir";
+import { AcoesPerfil } from "@/components/AcoesPerfil";
+import { BloquearDenunciar } from "@/components/Denunciar";
+import type { Social } from "@/lib/social";
 
 type Props = { params: Promise<{ instagram: string }> };
 
@@ -33,7 +37,14 @@ export default async function PaginaPerfil({ params }: Props) {
   const { supabase, perfil } = await carregar(instagram);
   if (!perfil) notFound();
 
-  const [{ data: fotos }, { count }, { data: topo }] = await Promise.all([
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const logado = !!user;
+  const proprio = user?.id === perfil.id;
+  const volta = `/p/${perfil.instagram}`;
+
+  const [{ data: fotos }, { count }, { data: topo }, { data: curtidas }, { data: socialRows }] = await Promise.all([
     supabase.from("fotos").select("*").eq("profile_id", perfil.id).order("criado_em").returns<Foto[]>(),
     supabase
       .from("profiles")
@@ -50,7 +61,15 @@ export default async function PaginaPerfil({ params }: Props) {
       .order("rating", { ascending: false })
       .limit(4)
       .returns<Perfil[]>(),
+    rpcLista<{ foto_id: string; total: number; curti: boolean }>(supabase, "curtidas_perfil", { p_profile: perfil.id }),
+    rpcLista<Social>(supabase, "social_perfil", { p_profile: perfil.id }),
   ]);
+  const curtidasPor = new Map((curtidas ?? []).map((c) => [c.foto_id, c]));
+  const social: Social = socialRows?.[0] ?? { seguidores: 0, sigo: false, conexao: null, conexao_id: null, eu_aprovado: false };
+  const coracao = (fotoId: string) => {
+    const c = curtidasPor.get(fotoId);
+    return <BotaoCurtir fotoId={fotoId} total={c?.total ?? 0} curti={!!c?.curti} logado={logado} volta={volta} proprio={proprio} />;
+  };
   const posicao = (count ?? 0) + 1;
   const rivais = topo ?? [];
   const capaRivais = await capas(supabase, rivais.map((r) => r.id));
@@ -66,6 +85,7 @@ export default async function PaginaPerfil({ params }: Props) {
         <div className="relative mx-auto w-full max-w-sm">
           <div className="card aspect-[3/4] -rotate-2 shadow-[0_0_0_5px_#fff,0_24px_60px_rgba(90,0,60,.5)]">
             <FotoCard url={capa && urlFoto(capa.caminho)} alt={perfil.nome} sizes="(max-width:768px) 100vw, 400px" />
+            {capa && coracao(capa.id)}
           </div>
           <div className="vs disp" style={{ left: "auto", right: -14, top: 22, width: 86, height: 86, fontSize: 34, transform: "rotate(12deg)", animation: "none" }}>
             #{posicao}
@@ -90,9 +110,10 @@ export default async function PaginaPerfil({ params }: Props) {
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <Link href={`/votar?foco=${perfil.id}`} className="pill pw flex-1">Votar em {perfil.nome} →</Link>
             <a href={`https://instagram.com/${perfil.instagram}`} target="_blank" rel="noopener noreferrer" className="pill po flex-1">
-              Seguir @{perfil.instagram}
+              Instagram @{perfil.instagram}
             </a>
           </div>
+          <AcoesPerfil perfilId={perfil.id} nome={perfil.nome} social={social} logado={logado} proprio={proprio} volta={volta} />
           <CopiarLink url={`${site}/p/${perfil.instagram}`} />
         </div>
       </div>
@@ -104,6 +125,7 @@ export default async function PaginaPerfil({ params }: Props) {
             {fotos.slice(1).map((f, i) => (
               <div key={f.id} className={`card aspect-[3/4] w-48 sm:w-56 ${i % 2 ? "r" : ""}`}>
                 <FotoCard url={urlFoto(f.caminho)} alt={perfil.nome} sizes="224px" />
+                {coracao(f.id)}
               </div>
             ))}
           </div>
@@ -127,9 +149,9 @@ export default async function PaginaPerfil({ params }: Props) {
         </section>
       )}
 
-      <p className="text-center text-xs font-semibold">
-        Viu algo errado? <a href="mailto:contato@estilossa.com.br?subject=Denúncia" className="underline">Denuncie este perfil</a>
-      </p>
+      {!proprio && (
+        <BloquearDenunciar alvoId={perfil.id} nome={perfil.nome} logado={logado} volta={volta} />
+      )}
     </div>
   );
 }

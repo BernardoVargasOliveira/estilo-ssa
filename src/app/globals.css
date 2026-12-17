@@ -87,4 +87,18 @@ html { scroll-padding-top: 80px; }
 a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--color-sol); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .vs, .flt, .flt2, .pts { animation: none; } }
 
+
+/* ---------- Social: curtidas, aviso, chat ---------- */
+.coracao { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 6px 12px; min-height: 40px; background: rgba(40, 0, 30, .55); backdrop-filter: blur(6px); color: #fff; font-weight: 800; font-size: 14px; border: 2px solid rgba(255, 255, 255, .8); transition: transform .15s, background .15s; }
+.coracao span { font-size: 20px; line-height: 1; display: inline-block; }
+.coracao:hover { transform: scale(1.06); }
+.coracao.on { background: #fff; color: var(--color-rosa); }
+.bate { animation: bate 450ms ease-out; }
+@keyframes bate { 30% { transform: scale(1.6) rotate(-12deg); } 60% { transform: scale(.9); } }
+.badge { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--color-sol); color: #c2105f; font-size: 12px; font-weight: 900; letter-spacing: 0; }
+.balao { max-width: 78%; padding: 8px 12px; border-radius: 18px; font-weight: 600; font-size: 15px; box-shadow: 0 4px 12px rgba(90, 0, 60, .18); }
+.balao.minha { background: #fff; color: #5a0636; border-bottom-right-radius: 6px; }
+.balao.dela { background: var(--color-sol); color: #6b0a3c; border-bottom-left-radius: 6px; }
+@media (prefers-reduced-motion: reduce) { .bate { animation: none; } }
+
 }
