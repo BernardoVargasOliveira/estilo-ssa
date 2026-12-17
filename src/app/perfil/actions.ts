@@ -42,14 +42,19 @@ export async function salvarPerfil(_: Estado, formData: FormData): Promise<Estad
   return { ok: true };
 }
 
-export async function registrarFoto(caminho: string) {
+export async function registrarFoto(caminho: string): Promise<{ erro?: string }> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user || !caminho.startsWith(`${user.id}/`)) return;
-  await supabase.from("fotos").insert({ profile_id: user.id, caminho });
+  if (!user || !caminho.startsWith(`${user.id}/`)) return { erro: "Entre de novo para enviar fotos." };
+  const { error } = await supabase.from("fotos").insert({ profile_id: user.id, caminho });
+  if (error) {
+    await supabase.storage.from(BUCKET_FOTOS).remove([caminho]);
+    return { erro: `Não foi possível salvar a foto: ${error.message}` };
+  }
   revalidatePath("/perfil");
+  return {};
 }
 
 export async function apagarFoto(formData: FormData) {

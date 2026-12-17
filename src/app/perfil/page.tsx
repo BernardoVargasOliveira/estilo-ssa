@@ -49,7 +49,7 @@ export default async function MeuPerfil() {
         </div>
       )}
 
-      <FormPerfil perfil={perfil} />
+      <FormPerfil key={perfil ? `${perfil.nome}|${perfil.instagram}|${perfil.categoria}|${perfil.bairro}|${perfil.bio}` : "novo"} perfil={perfil} />
 
       {perfil && (
         <section className="space-y-3">

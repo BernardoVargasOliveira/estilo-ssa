@@ -24,10 +24,11 @@ export function EnviarFoto({ userId, restantes }: { userId: string; restantes: n
     const ext = arquivo.name.split(".").pop()?.toLowerCase() || "jpg";
     const caminho = `${userId}/${crypto.randomUUID()}.${ext}`;
     const { error } = await createClient().storage.from(BUCKET_FOTOS).upload(caminho, arquivo, { contentType: arquivo.type });
-    if (error) setErro(error.message);
+    if (error) setErro(`Erro no envio: ${error.message}`);
     else {
-      await registrarFoto(caminho);
-      router.refresh();
+      const r = await registrarFoto(caminho);
+      if (r.erro) setErro(r.erro);
+      else router.refresh();
     }
     setEnviando(false);
   }

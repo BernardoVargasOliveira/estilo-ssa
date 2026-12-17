@@ -66,10 +66,13 @@ create policy "dono vê suas fotos" on public.fotos
   for select to authenticated using (profile_id = auth.uid());
 create policy "admin vê todas as fotos" on public.fotos
   for select to authenticated using (public.is_admin());
+create or replace function public.total_fotos(p_profile uuid)
+returns integer language sql stable security definer set search_path = public as $$
+  select count(*)::integer from public.fotos where profile_id = p_profile;
+$$;
 create policy "dono adiciona fotos" on public.fotos
-  for insert to authenticated with check (
-    profile_id = auth.uid()
-    and (select count(*) from public.fotos f where f.profile_id = auth.uid()) < 6);
+  for insert to authenticated
+  with check (profile_id = auth.uid() and public.total_fotos(auth.uid()) < 6);
 create policy "dono apaga fotos" on public.fotos
   for delete to authenticated using (profile_id = auth.uid());
 
@@ -187,3 +190,4 @@ grant insert, delete on public.fotos to authenticated;
 revoke all on public.votos, public.admins from anon, authenticated;
 grant execute on function public.sortear_duelo(text, text, uuid) to anon, authenticated;
 grant execute on function public.is_admin() to anon, authenticated;
+grant execute on function public.total_fotos(uuid) to authenticated;
