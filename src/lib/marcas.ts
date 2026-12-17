@@ -105,3 +105,16 @@ export async function meuParceiro(supabase: import("@supabase/supabase-js").Supa
   const { data } = await supabase.rpc("meu_parceiro");
   return ((data as Parceiro[] | null) ?? [])[0] ?? null;
 }
+
+// CNPJ (marcas e agências podem pagar como empresa)
+export function cnpjValido(cnpj: string) {
+  const d = cnpj.replace(/\D/g, "");
+  if (d.length !== 14 || /^(\d)\1+$/.test(d)) return false;
+  const dig = (n: number) => {
+    const pesos = n === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    const s = pesos.reduce((t, p, i) => t + Number(d[i]) * p, 0);
+    const r = s % 11;
+    return r < 2 ? 0 : 11 - r;
+  };
+  return dig(12) === Number(d[12]) && dig(13) === Number(d[13]);
+}

@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { confirmarPagamento } from "@/lib/mercadopago";
+import { conferirPendentes } from "@/lib/pagamentos";
+import { clienteExistente } from "@/lib/asaas";
 import { meuVip, PLANOS, TOP_GRATIS, validadeVip, VOTOS_GRATIS, type ChavePlano } from "@/lib/vip";
 import { assinarVip } from "./actions";
 
-type Props = { searchParams: Promise<{ payment_id?: string; status?: string; collection_status?: string; erro?: string }> };
+type Props = { searchParams: Promise<{ voltou?: string; erro?: string }> };
 
 const LINHAS: [string, string, string][] = [
   ["Ranking", `Só o top ${TOP_GRATIS}`, "Completo e por bairro"],
@@ -26,40 +27,42 @@ const ATALHOS = [
 ];
 
 export default async function Vip({ searchParams }: Props) {
-  const { payment_id, status, collection_status, erro } = await searchParams;
+  const { voltou, erro } = await searchParams;
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // Voltou do Mercado Pago: confere direto com o Mercado Pago (o aviso automático também faz isso).
+  // Voltou do Asaas: confere as cobranças pendentes direto no Asaas (o aviso automático também faz isso).
   let aviso: string | null = null;
-  const st = status ?? collection_status;
-  if (payment_id && user) {
+  if (voltou && user) {
     try {
-      const r = await confirmarPagamento(payment_id);
-      if (r.ok && r.status === "approved") aviso = "Pagamento aprovado! Seu VIP já está ligado.";
-      else if (r.ok && (r.status === "pending" || r.status === "in_process"))
-        aviso = "Pagamento em análise. Assim que o Mercado Pago confirmar, seu VIP liga sozinho.";
-      else aviso = "O pagamento não foi aprovado. Você pode tentar de novo.";
+      await conferirPendentes(user.id);
     } catch (e) {
-      console.error("confirmar na volta", e);
-      aviso = "Recebemos sua volta do Mercado Pago. Se o pagamento foi aprovado, o VIP liga em alguns minutos.";
+      console.error("conferir na volta", e);
     }
-  } else if (st === "pending" || st === "in_process") {
-    aviso = "Pagamento em análise. Assim que o Mercado Pago confirmar, seu VIP liga sozinho.";
-  } else if (st && st !== "approved" && st !== "null") {
-    aviso = "O pagamento não foi concluído. Você pode tentar de novo.";
+  }
+
+  // Na primeira compra o Asaas pede o CPF de quem paga
+  let pedeCpf = true;
+  if (user) {
+    try {
+      pedeCpf = !(await clienteExistente(user.id));
+    } catch {
+      pedeCpf = true;
+    }
   }
 
   const vip = await meuVip(supabase, !!user);
+  if (voltou && user) {
+    aviso = vip.ativo
+      ? "Pagamento aprovado! Seu VIP já está ligado."
+      : "Pagamento em processamento. Assim que o Asaas confirmar, seu VIP liga sozinho. No Pix costuma ser na hora.";
+  }
 
   const botao = (chave: ChavePlano, rotulo: string, destaque: boolean) =>
     user ? (
-      <form action={assinarVip}>
-        <input type="hidden" name="plano" value={chave} />
-        <button className={`pill w-full ${destaque ? "pw" : "po"}`}>{rotulo} →</button>
-      </form>
+      <button form="pagar" name="plano" value={chave} className={`pill w-full ${destaque ? "pw" : "po"}`}>{rotulo} →</button>
     ) : (
       <Link href="/entrar?volta=/vip" className={`pill w-full ${destaque ? "pw" : "po"}`}>Entrar para assinar →</Link>
     );
@@ -75,7 +78,11 @@ export default async function Vip({ searchParams }: Props) {
       </div>
 
       {aviso && <p className="glass p-4 text-center font-bold">{aviso}</p>}
-      {erro && <p className="glass p-4 text-center font-bold">Não deu para abrir o pagamento agora. Tente de novo em instantes.</p>}
+      {erro && (
+        <p className="glass p-4 text-center font-bold">
+          {erro === "cpf" ? "Confira o CPF: o Asaas precisa de um CPF válido para gerar a cobrança." : "Não deu para abrir o pagamento agora. Tente de novo em instantes."}
+        </p>
+      )}
 
       {vip.ativo && (
         <div className="glass p-5 text-center">
@@ -90,6 +97,16 @@ export default async function Vip({ searchParams }: Props) {
         </div>
       )}
 
+      {user && !vip.vitalicio && (
+        <form id="pagar" action={assinarVip} className="text-center">
+          {pedeCpf && (
+            <label className="mx-auto block max-w-xs text-left">
+              <span className="lbl">Seu CPF (o Asaas pede na primeira compra)</span>
+              <input name="cpf" inputMode="numeric" autoComplete="off" required placeholder="000.000.000-00" className="inp mt-1" />
+            </label>
+          )}
+        </form>
+      )}
       {!vip.vitalicio && (
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="glass flex flex-col p-6 text-center">
@@ -107,8 +124,8 @@ export default async function Vip({ searchParams }: Props) {
           </div>
         </div>
       )}
-      <p className="-mt-4 text-center text-xs font-semibold opacity-90">
-        Pix ou cartão, numa página segura do Mercado Pago. Não guardamos dados do seu cartão.
+      <p className="-mt-2 text-center text-xs font-semibold opacity-90">
+        Pix ou cartão, numa página segura do Asaas. Não guardamos seu cartão nem seu CPF.
       </p>
 
       <div className="glass overflow-hidden p-2">

@@ -3,7 +3,7 @@
 -- Regras:
 --   * o VIP preenche o mídia kit (seguidores, nicho, valores) e escolhe se aparece para as marcas;
 --   * marca, promoter, agência ou evento cria uma conta de parceiro e paga o cadastro (uma vez só):
---     marca e agência R$ 39,90; promoter e evento R$ 9,90. O pagamento é conferido pelo servidor no Mercado Pago;
+--     marca e agência R$ 39,90; promoter e evento R$ 9,90. O pagamento é conferido pelo servidor no Asaas;
 --   * depois de pago, o admin analisa e aprova. Só parceiro aprovado vê o catálogo;
 --   * mídia kit e valores só aparecem para parceiros aprovados e para o admin, nunca para o público;
 --   * a marca não vê WhatsApp nem e-mail do membro: manda uma proposta, e o chat só abre se a pessoa aceitar;
@@ -38,7 +38,7 @@ create table if not exists public.parceiros (
   sobre text check (char_length(sobre) <= 300),
   status text not null default 'pendente' check (status in ('pendente', 'aprovado', 'rejeitado', 'suspenso')),
   criado_em timestamptz not null default now(),
-  pago_em timestamptz,          -- taxa de cadastro confirmada pelo Mercado Pago
+  pago_em timestamptz,          -- taxa de cadastro confirmada pelo Asaas
   pago_valor numeric(10, 2),
   aprovado_em timestamptz
 );
@@ -185,7 +185,7 @@ begin
 end;
 $$;
 
--- ---------- Taxa de cadastro do parceiro (só o servidor do site chama, depois de conferir no Mercado Pago) ----------
+-- ---------- Taxa de cadastro do parceiro (só o servidor do site chama, depois de conferir no Asaas) ----------
 alter table public.pagamentos add column if not exists tipo text not null default 'vip';
 
 create or replace function public.taxa_parceiro(p_tipo text)
