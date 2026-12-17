@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Big_Shoulders, DM_Sans } from "next/font/google";
 import { createClient } from "@/lib/supabase/server";
 import "./globals.css";
 
+const display = Big_Shoulders({ subsets: ["latin"], weight: ["800", "900"], variable: "--fonte-display" });
+const corpo = DM_Sans({ subsets: ["latin"], weight: ["400", "600", "800"], variable: "--fonte-corpo" });
+
 export const metadata: Metadata = {
-  title: "Estilo SSA: quem tem mais estilo em Salvador",
-  description: "Vote em quem tem mais estilo em Salvador. Rankings de mulheres, homens e misto.",
+  title: "Estilo SSA: quem tem mais estilo em Salvador?",
+  description: "Dois looks, um toque. Vote em quem tem mais estilo em Salvador. Rankings de mulheres, homens e misto.",
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -15,27 +19,23 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   } = await supabase.auth.getUser();
 
   return (
-    <html lang="pt-BR">
-      <body className="min-h-dvh bg-neutral-950 text-neutral-100 antialiased">
-        <header className="sticky top-0 z-10 border-b border-neutral-800 bg-neutral-950/90 backdrop-blur">
-          <nav className="mx-auto flex max-w-3xl items-center gap-4 px-4 py-3 text-sm">
-            <Link href="/" className="mr-auto text-base font-bold tracking-tight">
-              Estilo <span className="text-amber-400">SSA</span>
+    <html lang="pt-BR" className={`${display.variable} ${corpo.variable}`}>
+      <body className="font-sans antialiased">
+        <header className="sticky top-0 z-10 bg-[#ff2d95]/60 backdrop-blur-md">
+          <nav className="mx-auto flex max-w-4xl items-center gap-4 px-4 py-2 text-sm font-bold">
+            <Link href="/" className="disp mr-auto text-3xl">
+              Estilo <span className="text-sol">SSA</span>
             </Link>
-            <Link href="/votar" className="hover:text-amber-400">Votar</Link>
-            <Link href="/ranking" className="hover:text-amber-400">Ranking</Link>
-            {user ? (
-              <Link href="/perfil" className="hover:text-amber-400">Meu perfil</Link>
-            ) : (
-              <Link href="/entrar" className="rounded-full bg-amber-400 px-3 py-1 font-semibold text-neutral-950">
-                Entrar
-              </Link>
-            )}
+            <Link href="/votar" className="hover:underline">Votar</Link>
+            <Link href="/ranking" className="hover:underline">Ranking</Link>
+            <Link href={user ? "/perfil" : "/entrar"} className="pill pill-sm pw">
+              {user ? "Meu perfil" : "Entrar"}
+            </Link>
           </nav>
         </header>
-        <main className="mx-auto max-w-3xl px-4 py-6">{children}</main>
-        <footer className="mx-auto max-w-3xl px-4 py-8 text-xs text-neutral-500">
-          Só participa quem se cadastra, com 18 anos ou mais. <Link href="/termos" className="underline">Termos e privacidade</Link>
+        <main className="mx-auto max-w-4xl px-4 py-6">{children}</main>
+        <footer className="mx-auto max-w-4xl px-4 pb-10 pt-4 text-center text-xs font-bold uppercase tracking-widest text-white/85">
+          Só participa quem se cadastra, 18+ · <Link href="/termos" className="underline">Termos</Link>
         </footer>
       </body>
     </html>

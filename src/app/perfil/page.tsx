@@ -31,20 +31,21 @@ export default async function MeuPerfil() {
 
   return (
     <div className="space-y-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Meu perfil</h1>
+      <div className="flex items-end justify-between">
+        <h1 className="disp glow text-6xl">Meu perfil</h1>
         <form action="/sair" method="post">
-          <button className="text-sm text-neutral-400 underline">Sair</button>
+          <button className="text-sm font-bold underline">Sair</button>
         </form>
       </div>
 
-      {perfil && <p className="rounded-xl bg-neutral-900 p-3 text-sm">{AVISO[perfil.status]}</p>}
+      {perfil && <p className="glass p-4 text-sm font-semibold">{AVISO[perfil.status]}</p>}
 
       {perfil?.status === "aprovado" && (
-        <div className="rounded-xl border border-amber-400/40 p-4 text-sm">
-          <div className="font-semibold">Seu link de voto para os stories</div>
-          <code className="mt-1 block break-all text-amber-400">{site}/p/{perfil.instagram}</code>
-          <Link href={`/p/${perfil.instagram}`} className="mt-2 inline-block underline">Ver minha página</Link>
+        <div className="glass p-5">
+          <p className="stk text-sm">No ar</p>
+          <p className="lbl mt-4">Seu link de voto para os stories</p>
+          <code className="disp mt-1 block break-all text-3xl text-sol">{site}/p/{perfil.instagram}</code>
+          <Link href={`/p/${perfil.instagram}`} className="pill pill-sm po mt-3">Ver minha página</Link>
         </div>
       )}
 
@@ -52,26 +53,26 @@ export default async function MeuPerfil() {
 
       {perfil && (
         <section className="space-y-3">
-          <h2 className="font-semibold">Fotos ({fotos?.length ?? 0}/{MAX_FOTOS})</h2>
-          <div className="grid grid-cols-3 gap-2">
+          <h2 className="disp text-4xl">Meus looks <span className="text-2xl">{fotos?.length ?? 0}/{MAX_FOTOS}</span></h2>
+          <div className="grid grid-cols-3 gap-3">
             {fotos?.map((f) => (
-              <div key={f.id} className="relative aspect-[3/4] overflow-hidden rounded-lg bg-neutral-900">
+              <div key={f.id} className="card aspect-[3/4]">
                 <Image src={urlFoto(f.caminho)} alt="" fill sizes="33vw" className="object-cover" />
-                <form action={apagarFoto} className="absolute right-1 top-1">
+                <form action={apagarFoto} className="absolute right-2 top-2">
                   <input type="hidden" name="id" value={f.id} />
-                  <button className="rounded-full bg-black/70 px-2 text-xs">Remover</button>
+                  <button className="rounded-full bg-white px-2 py-0.5 text-xs font-bold text-rosa">Remover</button>
                 </form>
               </div>
             ))}
           </div>
           <EnviarFoto userId={user.id} restantes={MAX_FOTOS - (fotos?.length ?? 0)} />
-          <p className="text-xs text-neutral-500">Fotos de look, só você, sem nudez. Fotos fora das regras levam à suspensão.</p>
+          <p className="text-xs font-semibold">Fotos de look, só você, sem nudez. Fotos fora das regras levam à suspensão.</p>
         </section>
       )}
 
       {perfil && (
-        <form action={apagarPerfil} className="border-t border-neutral-800 pt-6">
-          <button className="text-sm text-red-400 underline">Sair do ranking e apagar meu perfil e fotos</button>
+        <form action={apagarPerfil} className="pt-2 text-center">
+          <button className="text-sm font-bold underline">Sair do ranking e apagar meu perfil e fotos</button>
         </form>
       )}
     </div>

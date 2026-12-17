@@ -33,10 +33,11 @@ export default async function Votar({
 
   if (par.length < 2) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-6 text-center">
+        <Titulo />
         <Filtros base="/votar" c={c} b={b} />
-        <p className="text-neutral-400">Ainda não há perfis suficientes para um duelo aqui.</p>
-        <Link href="/perfil" className="text-amber-400 underline">Seja o primeiro: crie seu perfil</Link>
+        <p className="font-semibold">Ainda não há perfis suficientes para um duelo aqui.</p>
+        <Link href="/perfil" className="pill py">Seja o primeiro: crie seu perfil</Link>
       </div>
     );
   }
@@ -54,8 +55,23 @@ export default async function Votar({
 
   return (
     <div className="space-y-6">
+      <Titulo />
       {!foco && <Filtros base="/votar" c={c} b={b} />}
       <Duelo key={par.map((p) => p.id).join()} a={lado(par[0])} b={lado(par[1])} logado={!!user} proximo={proximo} />
+      <div className="text-center">
+        <Link href="/ranking" className="pill pw">● Ranking →</Link>
+      </div>
+    </div>
+  );
+}
+
+function Titulo() {
+  return (
+    <div className="text-center">
+      <h1 className="disp glow text-6xl sm:text-7xl">
+        Quem tem mais <span className="text-sol">estilo</span>?
+      </h1>
+      <p className="mt-2 text-xs font-bold uppercase tracking-[.25em]">Toque para escolher</p>
     </div>
   );
 }

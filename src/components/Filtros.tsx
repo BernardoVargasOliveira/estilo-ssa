@@ -8,29 +8,21 @@ export function Filtros({ base, c, b }: { base: string; c: ChaveCategoria; b?: s
     return `${base}?${q}`;
   };
   return (
-    <div className="space-y-3">
-      <div className="flex gap-2">
-        {(Object.keys(CATEGORIAS) as ChaveCategoria[]).map((k) => (
-          <Link
-            key={k}
-            href={url(k, b)}
-            className={`rounded-full px-4 py-1.5 text-sm font-semibold ${
-              k === c ? "bg-amber-400 text-neutral-950" : "border border-neutral-700"
-            }`}
-          >
-            {CATEGORIAS[k].label}
-          </Link>
-        ))}
-      </div>
-      <form action={base} className="flex gap-2 text-sm">
+    <div className="flex flex-wrap items-center justify-center gap-2">
+      {(Object.keys(CATEGORIAS) as ChaveCategoria[]).map((k) => (
+        <Link key={k} href={url(k, b)} className={`chip ${k === c ? "chip-on" : "chip-off"}`}>
+          {CATEGORIAS[k].label}
+        </Link>
+      ))}
+      <form action={base} className="flex gap-2">
         <input type="hidden" name="c" value={c} />
-        <select name="b" defaultValue={b ?? ""} className="rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-1.5">
+        <select name="b" defaultValue={b ?? ""} className="chip chip-off">
           <option value="">Salvador toda</option>
           {BAIRROS.map((x) => (
             <option key={x} value={x}>{x}</option>
           ))}
         </select>
-        <button className="rounded-lg border border-neutral-700 px-3 py-1.5">Filtrar</button>
+        <button className="chip chip-off">Filtrar</button>
       </form>
     </div>
   );

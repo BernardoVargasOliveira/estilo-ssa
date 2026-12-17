@@ -24,9 +24,9 @@ export default async function Entrar({
   const { volta, enviado, erro } = await searchParams;
   return (
     <div className="mx-auto max-w-sm space-y-4 py-8">
-      <h1 className="text-2xl font-bold">Entrar</h1>
+      <h1 className="disp glow text-6xl">Entrar</h1>
       {enviado ? (
-        <p className="text-neutral-300">Enviamos um link para o seu e-mail. Abra no celular para entrar.</p>
+        <p className="glass p-4 font-semibold">Enviamos um link para o seu e-mail. Abra no celular para entrar.</p>
       ) : (
         <form action={enviarLink} className="space-y-3">
           <input type="hidden" name="volta" value={volta?.startsWith("/") ? volta : "/"} />
@@ -35,13 +35,13 @@ export default async function Entrar({
             type="email"
             required
             placeholder="seu@email.com"
-            className="w-full rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-2"
+            className="inp"
           />
-          <button className="w-full rounded-full bg-amber-400 py-2 font-semibold text-neutral-950">Receber link de acesso</button>
-          <p className="text-xs text-neutral-500">Sem senha: você recebe um link por e-mail.</p>
+          <button className="pill pw w-full">Receber link de acesso</button>
+          <p className="text-xs font-semibold">Sem senha: você recebe um link por e-mail.</p>
         </form>
       )}
-      {erro && <p className="text-sm text-red-400">{erro}</p>}
+      {erro && <p className="text-sm font-bold">{erro}</p>}
     </div>
   );
 }

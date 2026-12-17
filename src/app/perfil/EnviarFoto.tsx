@@ -32,12 +32,12 @@ export function EnviarFoto({ userId, restantes }: { userId: string; restantes: n
     setEnviando(false);
   }
 
-  if (restantes <= 0) return <p className="text-sm text-neutral-400">Limite de fotos atingido.</p>;
+  if (restantes <= 0) return <p className="text-sm font-semibold">Limite de fotos atingido.</p>;
   return (
-    <label className="block cursor-pointer rounded-xl border border-dashed border-neutral-700 p-4 text-center text-sm">
-      {enviando ? "Enviando…" : `Adicionar foto de look (faltam ${restantes})`}
+    <label className="glass block cursor-pointer border-2 border-dashed p-5 text-center font-extrabold uppercase tracking-wider">
+      {enviando ? "Enviando…" : `+ Adicionar look (faltam ${restantes})`}
       <input type="file" accept="image/*" onChange={enviar} disabled={enviando} className="hidden" />
-      {erro && <span className="mt-2 block text-red-400">{erro}</span>}
+      {erro && <span className="mt-2 block normal-case">{erro}</span>}
     </label>
   );
 }
