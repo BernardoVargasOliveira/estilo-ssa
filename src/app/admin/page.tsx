@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { urlFoto } from "@/lib/fotos";
@@ -16,6 +16,10 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const { s } = await searchParams;
   const filtro = s ?? "pendente";
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/entrar?volta=/admin");
   const { data: ehAdmin } = await supabase.rpc("is_admin");
   if (!ehAdmin) notFound();
 

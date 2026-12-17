@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 async function enviarLink(formData: FormData) {
   "use server";
   const email = String(formData.get("email") ?? "").trim();
-  const volta = String(formData.get("volta") ?? "/");
+  const volta = String(formData.get("volta") ?? "/perfil");
   const h = await headers();
   const origem = process.env.NEXT_PUBLIC_SITE_URL ?? `https://${h.get("host")}`;
   const supabase = await createClient();
@@ -26,10 +26,10 @@ export default async function Entrar({
     <div className="mx-auto max-w-sm space-y-4 py-8">
       <h1 className="disp glow text-6xl">Entrar</h1>
       {enviado ? (
-        <p className="glass p-4 font-semibold">Enviamos um link para o seu e-mail. Abra no celular para entrar.</p>
+        <p className="glass p-4 font-semibold">Enviamos um link para o seu e-mail. Abra o link para entrar (pode levar 1 minuto para chegar).</p>
       ) : (
         <form action={enviarLink} className="space-y-3">
-          <input type="hidden" name="volta" value={volta?.startsWith("/") ? volta : "/"} />
+          <input type="hidden" name="volta" value={volta?.startsWith("/") ? volta : "/perfil"} />
           <input
             name="email"
             type="email"
