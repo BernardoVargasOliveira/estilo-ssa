@@ -59,8 +59,37 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       <a href="/admin?s=denuncias" className={`chip ${filtro === "denuncias" || filtro === "resolvidas" ? "chip-on" : "chip-off"}`}>
         denúncias {!!abertas && <span className="badge ml-2">{abertas}</span>}
       </a>
+      <a href="/admin?s=pagamentos" className={`chip ${filtro === "pagamentos" ? "chip-on" : "chip-off"}`}>pagamentos</a>
     </nav>
   );
+
+  if (filtro === "pagamentos") {
+    type Pg = { id: string; nome: string | null; instagram: string | null; valor: number; metodo: string | null; status: string; criado_em: string; vip_ate: string | null };
+    const { data: pags, error } = await rpcLista<Pg>(supabase, "pagamentos_admin");
+    const STATUS: Record<string, string> = { approved: "aprovado", pending: "pendente", in_process: "em análise", rejected: "recusado", refunded: "estornado", charged_back: "contestado", cancelled: "cancelado" };
+    const quando = (d: string) => new Date(d).toLocaleString("pt-BR", { timeZone: "America/Bahia", dateStyle: "short", timeStyle: "short" });
+    return (
+      <div className="wrap max-w-3xl space-y-6 py-8">
+        <h1 className="disp glow text-6xl">Admin</h1>
+        {abas}
+        {error && <p className="glass p-4 text-sm font-bold">Erro: {error.message}. Já rodou o SQL 0005 no Supabase?</p>}
+        {!error && !pags?.length && <p className="font-semibold">Nenhum pagamento ainda.</p>}
+        {pags?.map((g) => (
+          <div key={g.id} className="glass flex flex-wrap items-center gap-3 p-4 text-sm">
+            <div className="min-w-0 flex-1">
+              <div className="font-extrabold">{g.nome ?? "Sem perfil"} {g.instagram && <span className="opacity-85">@{g.instagram}</span>}</div>
+              <div className="text-xs font-semibold opacity-85">
+                {quando(g.criado_em)} · {({ bank_transfer: "Pix", credit_card: "cartão de crédito", debit_card: "cartão de débito" } as Record<string, string>)[g.metodo ?? ""] ?? g.metodo ?? "?"} · nº {g.id}
+                {g.vip_ate && <> · VIP até {new Date(g.vip_ate).toLocaleDateString("pt-BR", { timeZone: "America/Bahia" })}</>}
+              </div>
+            </div>
+            <span className="font-extrabold">R$ {Number(g.valor).toFixed(2).replace(".", ",")}</span>
+            <span className={`stk ${g.status === "approved" ? "stk-v" : "stk-w"}`}>{STATUS[g.status] ?? g.status}</span>
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   if (filtro === "denuncias" || filtro === "resolvidas") {
     const { data: denuncias, error } = await rpcLista<Denuncia>(supabase, "denuncias_admin", { p_status: filtro === "denuncias" ? "aberta" : "resolvida" });

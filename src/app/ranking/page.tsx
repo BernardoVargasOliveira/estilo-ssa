@@ -7,18 +7,31 @@ import { Avatar } from "@/components/Avatar";
 import { capas } from "@/lib/dados";
 import { urlFoto } from "@/lib/fotos";
 import type { Perfil } from "@/lib/tipos";
+import { meuVip, TOP_GRATIS } from "@/lib/vip";
 
 export default async function Ranking({ searchParams }: { searchParams: Promise<{ c?: string; b?: string }> }) {
-  const { c: cRaw, b } = await searchParams;
+  const { c: cRaw, b: bRaw } = await searchParams;
   const c = lerCategoria(cRaw);
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const vip = await meuVip(supabase, !!user);
+  // Sem VIP: top 10 e sem filtro de bairro
+  const b = vip.ativo ? bRaw : undefined;
 
-  let q = supabase.from("profiles").select("*").eq("status", "aprovado").order("rating", { ascending: false }).limit(100);
+  let q = supabase
+    .from("profiles")
+    .select("*", { count: "exact" })
+    .eq("status", "aprovado")
+    .order("rating", { ascending: false })
+    .limit(vip.ativo ? 100 : TOP_GRATIS);
   const cat = CATEGORIAS[c].valor;
   if (cat) q = q.eq("categoria", cat);
   if (b) q = q.eq("bairro", b);
-  const { data } = await q.returns<Perfil[]>();
+  const { data, count } = await q.returns<Perfil[]>();
   const perfis = data ?? [];
+  const escondidos = vip.ativo ? 0 : Math.max(0, (count ?? 0) - perfis.length);
   const capa = await capas(supabase, perfis.map((p) => p.id));
   const foto = (p: Perfil) => (capa.get(p.id) ? urlFoto(capa.get(p.id)!) : undefined);
   const podio = perfis.slice(0, 3);
@@ -32,7 +45,10 @@ export default async function Ranking({ searchParams }: { searchParams: Promise<
         </h1>
         <p className="mt-2 text-xs font-bold uppercase tracking-[.25em]">{b ?? "Salvador toda"} · temporada de verão</p>
       </div>
-      <Filtros base="/ranking" c={c} b={b} />
+      <Filtros base="/ranking" c={c} b={b} bairroBloqueado={!vip.ativo} />
+      {!vip.ativo && bRaw && (
+        <p className="glass p-3 text-center text-sm font-bold">O ranking por bairro é do VIP. Mostrando Salvador toda.</p>
+      )}
       {!perfis.length && <p className="text-center font-semibold">Ainda não há perfis aprovados aqui.</p>}
 
       {!!podio.length && <Podio perfis={podio} foto={foto} />}
@@ -53,6 +69,18 @@ export default async function Ranking({ searchParams }: { searchParams: Promise<
             </li>
           ))}
         </ol>
+      )}
+
+      {!vip.ativo && (
+        <div className="glass p-6 text-center">
+          <p className="disp text-4xl">
+            {escondidos > 0 ? <>Mais {escondidos} {escondidos === 1 ? "perfil" : "perfis"} no ranking</> : <>Ranking completo e por bairro</>}
+          </p>
+          <p className="mt-2 text-sm font-semibold">
+            Com o VIP você vê do {TOP_GRATIS + 1}º lugar em diante, filtra por bairro e descobre quem curtiu você.
+          </p>
+          <Link href="/vip" className="pill pw mt-4">Ver o VIP →</Link>
+        </div>
       )}
     </div>
   );
