@@ -35,7 +35,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
     : { data: [] as Foto[] };
 
   return (
-    <div className="space-y-6">
+    <div className="wrap max-w-3xl space-y-6 py-8">
       <h1 className="disp glow text-6xl">Admin</h1>
       <nav className="flex flex-wrap gap-2">
         {["pendente", "aprovado", "rejeitado", "suspenso"].map((x) => (

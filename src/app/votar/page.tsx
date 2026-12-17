@@ -33,7 +33,7 @@ export default async function Votar({
 
   if (par.length < 2) {
     return (
-      <div className="space-y-6 text-center">
+      <div className="wrap max-w-4xl space-y-6 py-8 text-center">
         <Titulo />
         <Filtros base="/votar" c={c} b={b} />
         <p className="font-semibold">Ainda não há perfis suficientes para um duelo aqui.</p>
@@ -50,14 +50,24 @@ export default async function Votar({
     .returns<Foto[]>();
   const lado = (p: Perfil) => {
     const f = (fotos ?? []).find((x) => x.profile_id === p.id);
-    return { id: p.id, nome: p.nome, instagram: p.instagram, bairro: p.bairro, foto: f ? urlFoto(f.caminho) : undefined };
+    return {
+      id: p.id,
+      nome: p.nome,
+      instagram: p.instagram,
+      bairro: p.bairro,
+      rating: p.rating,
+      rotulo: p.categoria === "mulher" ? "Mulheres" : "Homens",
+      foto: f ? urlFoto(f.caminho) : undefined,
+    };
   };
 
+  const { data: votosHoje } = user ? await supabase.rpc("meus_votos_hoje") : { data: 0 };
+
   return (
-    <div className="space-y-6">
+    <div className="wrap max-w-4xl space-y-6 py-8">
       <Titulo />
       {!foco && <Filtros base="/votar" c={c} b={b} />}
-      <Duelo key={par.map((p) => p.id).join()} a={lado(par[0])} b={lado(par[1])} logado={!!user} proximo={proximo} />
+      <Duelo key={par.map((p) => p.id).join()} a={lado(par[0])} b={lado(par[1])} logado={!!user} proximo={proximo} votosHoje={Number(votosHoje ?? 0)} />
       <div className="text-center">
         <Link href="/ranking" className="pill pw">● Ranking →</Link>
       </div>
@@ -71,7 +81,7 @@ function Titulo() {
       <h1 className="disp glow text-6xl sm:text-7xl">
         Quem tem mais <span className="text-sol">estilo</span>?
       </h1>
-      <p className="mt-2 text-xs font-bold uppercase tracking-[.25em]">Toque para escolher</p>
+      <p className="mt-2 text-xs font-bold uppercase tracking-[.25em]">Toque para escolher · ou use ← →</p>
     </div>
   );
 }

@@ -35,7 +35,7 @@ export default async function Entrar({
 }) {
   const { volta, enviado, erro } = await searchParams;
   return (
-    <div className="mx-auto max-w-sm space-y-4 py-8">
+    <div className="wrap max-w-md space-y-4 py-10">
       <h1 className="disp glow text-6xl">Entrar</h1>
       {enviado ? (
         <p className="glass p-4 font-semibold">Enviamos um link para o seu e-mail. Abra o link para entrar (pode levar 1 minuto para chegar).</p>

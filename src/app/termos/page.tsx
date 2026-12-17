@@ -1,6 +1,6 @@
 export default function Termos() {
   return (
-    <article className="glass space-y-3 p-6 text-sm font-semibold leading-relaxed">
+    <article className="wrap glass my-8 max-w-3xl space-y-3 p-6 text-sm font-semibold leading-relaxed">
       <h1 className="disp text-5xl">Termos e privacidade</h1>
       <p className="stk">
         Versão provisória. Revise com um advogado antes do lançamento.

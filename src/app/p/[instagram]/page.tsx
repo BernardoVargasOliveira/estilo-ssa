@@ -3,8 +3,11 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { urlFoto } from "@/lib/fotos";
+import { capas } from "@/lib/dados";
 import { FotoCard } from "@/components/FotoCard";
+import { Avatar } from "@/components/Avatar";
 import type { Foto, Perfil } from "@/lib/tipos";
+import { CopiarLink } from "./CopiarLink";
 
 type Props = { params: Promise<{ instagram: string }> };
 
@@ -30,51 +33,100 @@ export default async function PaginaPerfil({ params }: Props) {
   const { supabase, perfil } = await carregar(instagram);
   if (!perfil) notFound();
 
-  const { data: fotos } = await supabase.from("fotos").select("*").eq("profile_id", perfil.id).order("criado_em").returns<Foto[]>();
-  const { count } = await supabase
-    .from("profiles")
-    .select("id", { count: "exact", head: true })
-    .eq("status", "aprovado")
-    .eq("categoria", perfil.categoria)
-    .gt("rating", perfil.rating);
+  const [{ data: fotos }, { count }, { data: topo }] = await Promise.all([
+    supabase.from("fotos").select("*").eq("profile_id", perfil.id).order("criado_em").returns<Foto[]>(),
+    supabase
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "aprovado")
+      .eq("categoria", perfil.categoria)
+      .gt("rating", perfil.rating),
+    supabase
+      .from("profiles")
+      .select("*")
+      .eq("status", "aprovado")
+      .eq("categoria", perfil.categoria)
+      .neq("id", perfil.id)
+      .order("rating", { ascending: false })
+      .limit(4)
+      .returns<Perfil[]>(),
+  ]);
   const posicao = (count ?? 0) + 1;
-
+  const rivais = topo ?? [];
+  const capaRivais = await capas(supabase, rivais.map((r) => r.id));
   const capa = fotos?.[0];
   const rotulo = perfil.categoria === "mulher" ? "Mulheres" : "Homens";
+  const duelos = perfil.vitorias + perfil.derrotas;
+  const taxa = duelos ? Math.round((perfil.vitorias / duelos) * 100) : 0;
+  const site = process.env.NEXT_PUBLIC_SITE_URL ?? "";
 
   return (
-    <div className="space-y-6">
-      <div className="grid items-center gap-6 sm:grid-cols-2">
-        <div className="card aspect-[3/4]" style={{ transform: "rotate(-2deg)", overflow: "visible" }}>
-          <div className="absolute inset-0 overflow-hidden rounded-[24px]">
-          <FotoCard url={capa && urlFoto(capa.caminho)} alt={perfil.nome} sizes="(max-width:640px) 100vw, 50vw" />
+    <div className="wrap max-w-5xl space-y-10 py-8">
+      <div className="grid items-center gap-8 md:grid-cols-[1fr_1.1fr]">
+        <div className="relative mx-auto w-full max-w-sm">
+          <div className="card aspect-[3/4] -rotate-2 shadow-[0_0_0_5px_#fff,0_24px_60px_rgba(90,0,60,.5)]">
+            <FotoCard url={capa && urlFoto(capa.caminho)} alt={perfil.nome} sizes="(max-width:768px) 100vw, 400px" />
           </div>
-          <div className="vs disp" style={{ left: "auto", right: -6, top: 24, width: 78, height: 78, fontSize: 30, transform: "rotate(12deg)" }}>
+          <div className="vs disp" style={{ left: "auto", right: -14, top: 22, width: 86, height: 86, fontSize: 34, transform: "rotate(12deg)", animation: "none" }}>
             #{posicao}
           </div>
         </div>
-        <div className="text-center sm:text-left">
+        <div className="text-center md:text-left">
           <p className="stk text-sm">{perfil.bairro} · {rotulo}</p>
-          <h1 className="disp glow mt-3 text-7xl sm:text-8xl">{perfil.nome}</h1>
+          <h1 className="disp glow mt-3 text-7xl sm:text-9xl">{perfil.nome}</h1>
           {perfil.bio && <p className="mt-2 text-lg font-semibold">{perfil.bio}</p>}
-          <div className="mt-6 flex flex-col gap-3">
-            <Link href={`/votar?foco=${perfil.id}`} className="pill pw">Votar em {perfil.nome} →</Link>
-            <a href={`https://instagram.com/${perfil.instagram}`} target="_blank" rel="noopener noreferrer" className="pill po">
+          <div className="mt-6 grid grid-cols-3 gap-3">
+            {[
+              [perfil.rating, "pontos"],
+              [perfil.vitorias, "vitórias"],
+              [`${taxa}%`, "dos duelos"],
+            ].map(([n, t]) => (
+              <div key={t} className="glass p-3 text-center">
+                <div className="disp text-4xl text-sol">{n}</div>
+                <div className="text-xs font-bold uppercase tracking-wider">{t}</div>
+              </div>
+            ))}
+          </div>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <Link href={`/votar?foco=${perfil.id}`} className="pill pw flex-1">Votar em {perfil.nome} →</Link>
+            <a href={`https://instagram.com/${perfil.instagram}`} target="_blank" rel="noopener noreferrer" className="pill po flex-1">
               Seguir @{perfil.instagram}
             </a>
           </div>
-          <p className="mt-3 text-xs font-semibold opacity-85">{perfil.vitorias} vitórias · {perfil.rating} pts</p>
+          <CopiarLink url={`${site}/p/${perfil.instagram}`} />
         </div>
       </div>
+
       {fotos && fotos.length > 1 && (
-        <div className="grid grid-cols-3 gap-3">
-          {fotos.slice(1).map((f, i) => (
-            <div key={f.id} className={`card aspect-[3/4] ${i % 2 ? "r" : ""}`}>
-              <FotoCard url={urlFoto(f.caminho)} alt={perfil.nome} sizes="33vw" />
-            </div>
-          ))}
-        </div>
+        <section>
+          <h2 className="disp glow text-4xl">Looks</h2>
+          <div className="strip mt-4">
+            {fotos.slice(1).map((f, i) => (
+              <div key={f.id} className={`card aspect-[3/4] w-48 sm:w-56 ${i % 2 ? "r" : ""}`}>
+                <FotoCard url={urlFoto(f.caminho)} alt={perfil.nome} sizes="224px" />
+              </div>
+            ))}
+          </div>
+        </section>
       )}
+
+      {rivais.length > 0 && (
+        <section>
+          <h2 className="disp glow text-4xl">No topo de {rotulo}</h2>
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {rivais.map((r) => (
+              <Link key={r.id} href={`/p/${r.instagram}`} className="glass rk flex items-center gap-3 p-3">
+                <Avatar url={capaRivais.get(r.id) && urlFoto(capaRivais.get(r.id)!)} alt={r.nome} />
+                <div className="min-w-0">
+                  <div className="truncate font-extrabold">{r.nome}</div>
+                  <div className="text-xs font-semibold">{r.rating} pts</div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
       <p className="text-center text-xs font-semibold">
         Viu algo errado? <a href="mailto:contato@estilossa.com.br?subject=Denúncia" className="underline">Denuncie este perfil</a>
       </p>

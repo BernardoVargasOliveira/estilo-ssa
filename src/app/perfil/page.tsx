@@ -30,7 +30,7 @@ export default async function MeuPerfil() {
   const site = process.env.NEXT_PUBLIC_SITE_URL ?? "";
 
   return (
-    <div className="space-y-8">
+    <div className="wrap max-w-3xl space-y-8 py-8">
       <div className="flex items-end justify-between">
         <h1 className="disp glow text-6xl">Meu perfil</h1>
         <form action="/sair" method="post">

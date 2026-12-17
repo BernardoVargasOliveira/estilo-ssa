@@ -21,8 +21,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang="pt-BR" className={`${display.variable} ${corpo.variable}`}>
       <body className="font-sans antialiased">
-        <header className="sticky top-0 z-10 bg-[#ff2d95]/60 backdrop-blur-md">
-          <nav className="mx-auto flex max-w-4xl items-center gap-4 px-4 py-2 text-sm font-bold">
+        <header className="sticky top-0 z-20 bg-[#ff3b8d] shadow-[0_6px_24px_rgba(110,0,70,.25)]">
+          <nav className="wrap flex items-center gap-4 py-2 text-sm font-bold">
             <Link href="/" className="disp mr-auto text-3xl">
               Estilo <span className="text-sol">SSA</span>
             </Link>
@@ -33,8 +33,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             </Link>
           </nav>
         </header>
-        <main className="mx-auto max-w-4xl px-4 py-6">{children}</main>
-        <footer className="mx-auto max-w-4xl px-4 pb-10 pt-4 text-center text-xs font-bold uppercase tracking-widest text-white/85">
+        <main>{children}</main>
+        <footer className="wrap pb-10 pt-6 text-center text-xs font-bold uppercase tracking-widest text-white/85">
           Só participa quem se cadastra, 18+ · <Link href="/termos" className="underline">Termos</Link>
         </footer>
       </body>

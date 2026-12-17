@@ -15,6 +15,7 @@ body {
   background: linear-gradient(165deg, #ff2d95 0%, #ff5f7e 45%, #ffa53b 100%) fixed;
 }
 
+@layer components {
 .disp { font-family: var(--font-display); font-weight: 900; text-transform: uppercase; letter-spacing: .01em; line-height: .88; }
 .glow { text-shadow: 0 6px 34px rgba(110, 0, 70, .45); }
 
@@ -54,4 +55,36 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .card, .confete, .marq span { transition: none; animation: none; }
+}
+
+/* ---------- Versão elaborada ---------- */
+html { scroll-padding-top: 80px; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+.pill { transition: transform .15s; }
+.pill:hover { transform: translateY(-2px); }
+.pk { background: var(--color-rosa); color: #fff; }
+.card:hover { transform: translateY(-6px) rotate(-1deg); }
+.card.r:hover { transform: translateY(-6px) rotate(1deg); }
+.card.win { transform: scale(1.05) rotate(-2deg); box-shadow: 0 0 0 6px #fff, 0 24px 60px rgba(90, 0, 60, .55); z-index: 3; }
+.card.lose { opacity: .45; transform: scale(.94); }
+.card .nm { padding-top: 50px; background: linear-gradient(transparent, rgba(40, 0, 30, .85)); }
+.vs { animation: pulsa 1.6s ease-in-out infinite; width: 76px; height: 76px; font-size: 36px; z-index: 4; }
+@keyframes pulsa { 50% { transform: translate(-50%, -50%) rotate(-4deg) scale(1.08); } }
+.stk { box-shadow: 0 6px 14px rgba(90, 0, 60, .25); }
+.stk-w { background: #fff; color: var(--color-rosa); }
+.stk-v { background: #b8ff5c; color: #00573b; }
+.medal { border: 3px solid #fff; box-shadow: 0 6px 14px rgba(90, 0, 60, .3); }
+.pts { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); z-index: 5; font-size: 56px; color: var(--color-sol); animation: pts 900ms ease-out forwards; pointer-events: none; }
+@keyframes pts { from { opacity: 0; transform: translate(-50%, 20px) scale(.6); } 30% { opacity: 1; transform: translate(-50%, 0) scale(1.1); } to { opacity: 0; transform: translate(-50%, -60px); } }
+.flt { animation: flutua 5s ease-in-out infinite; }
+.flt2 { animation: flutua 6s ease-in-out infinite reverse; }
+@keyframes flutua { 50% { translate: 0 -12px; } }
+.strip { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 6px 2px 14px; }
+.strip > * { scroll-snap-align: start; flex: none; }
+.bar { height: 10px; border-radius: 9px; background: rgba(255, 255, 255, .25); overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--color-sol); border-radius: 9px; transition: width .4s; }
+.faixa { width: 104%; margin-left: -2%; }
+a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--color-sol); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .vs, .flt, .flt2, .pts { animation: none; } }
+
 }
