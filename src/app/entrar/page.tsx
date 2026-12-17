@@ -16,6 +16,18 @@ async function enviarLink(formData: FormData) {
   redirect(error ? `/entrar?erro=${encodeURIComponent(error.message)}` : "/entrar?enviado=1");
 }
 
+async function entrarComSenha(formData: FormData) {
+  "use server";
+  const email = String(formData.get("email") ?? "").trim();
+  const senha = String(formData.get("senha") ?? "");
+  const voltaRaw = String(formData.get("volta") ?? "/perfil");
+  const volta = voltaRaw.startsWith("/") && !voltaRaw.startsWith("//") ? voltaRaw : "/perfil";
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
+  if (error) redirect(`/entrar?erro=${encodeURIComponent("E-mail ou senha incorretos.")}`);
+  redirect(volta);
+}
+
 export default async function Entrar({
   searchParams,
 }: {
@@ -41,6 +53,15 @@ export default async function Entrar({
           <p className="text-xs font-semibold">Sem senha: você recebe um link por e-mail.</p>
         </form>
       )}
+      <details className="glass p-4">
+        <summary className="cursor-pointer font-extrabold uppercase tracking-wider">Entrar com senha</summary>
+        <form action={entrarComSenha} className="mt-3 space-y-3">
+          <input type="hidden" name="volta" value={volta?.startsWith("/") ? volta : "/perfil"} />
+          <input name="email" type="email" required autoComplete="email" placeholder="seu@email.com" className="inp" />
+          <input name="senha" type="password" required autoComplete="current-password" placeholder="Senha" className="inp" />
+          <button className="pill py w-full">Entrar</button>
+        </form>
+      </details>
       {erro && <p className="text-sm font-bold">{erro}</p>}
     </div>
   );
