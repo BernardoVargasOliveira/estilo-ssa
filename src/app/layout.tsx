@@ -23,12 +23,13 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html lang="pt-BR" className={`${display.variable} ${corpo.variable}`}>
       <body className="font-sans antialiased">
         <header className="sticky top-0 z-20 bg-[#ff3b8d] shadow-[0_6px_24px_rgba(110,0,70,.25)]">
-          <nav className="wrap flex items-center gap-4 py-2 text-sm font-bold">
-            <Link href="/" className="disp mr-auto text-3xl">
+          <nav className="wrap flex items-center gap-3 py-2 text-[13px] font-bold sm:gap-4 sm:text-sm">
+            <Link href="/" className="disp mr-auto text-2xl sm:text-3xl">
               Estilo <span className="text-sol">SSA</span>
             </Link>
             <Link href="/votar" className="hover:underline">Votar</Link>
             <Link href="/ranking" className="hover:underline">Ranking</Link>
+            {user && <Link href="/perto" className="hover:underline">Perto</Link>}
             {user && (
               <Link href="/conversas" className="flex items-center gap-1 hover:underline">
                 Papo
