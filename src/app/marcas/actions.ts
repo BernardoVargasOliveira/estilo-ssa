@@ -4,8 +4,9 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { criarCheckoutParceiro } from "@/lib/mercadopago";
-import { lerValor, meuParceiro, type TipoParceiro } from "@/lib/marcas";
+import { criarCobrancaParceiro } from "@/lib/pagamentos";
+import { cpfValido, ErroAsaas } from "@/lib/asaas";
+import { cnpjValido, lerValor, meuParceiro, type TipoParceiro } from "@/lib/marcas";
 
 async function usuario(volta: string) {
   const supabase = await createClient();
@@ -35,21 +36,27 @@ export async function cadastrarParceiro(formData: FormData) {
   redirect("/marcas");
 }
 
-export async function pagarCadastro() {
+export async function pagarCadastro(formData: FormData) {
   const { supabase, user } = await usuario("/marcas");
   const parceiro = await meuParceiro(supabase);
   if (!parceiro) redirect("/marcas");
   if (parceiro.pago_em) redirect("/marcas");
+
+  const doc = String(formData.get("cpf") ?? "").trim() || undefined;
+  const erroDoc = "Confira o CPF ou CNPJ: o Asaas precisa de um documento válido na primeira cobrança.";
+  if (doc && !cpfValido(doc) && !cnpjValido(doc)) erroEm("/marcas", erroDoc);
 
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host");
   const site = host ? `${host.startsWith("localhost") ? "http" : "https"}://${host}` : process.env.NEXT_PUBLIC_SITE_URL!;
   let destino: string;
   try {
-    destino = await criarCheckoutParceiro(user.id, user.email, site, parceiro.tipo as TipoParceiro);
+    destino = await criarCobrancaParceiro(user, parceiro.nome, doc, site, parceiro.tipo as TipoParceiro);
   } catch (e) {
-    console.error("checkout parceiro", e);
-    redirect("/marcas?erro=" + encodeURIComponent("Não foi possível abrir o pagamento agora. Tente de novo em instantes."));
+    if (e instanceof Error && e.message === "CPF_NECESSARIO") erroEm("/marcas", erroDoc);
+    if (e instanceof ErroAsaas && e.status === 400 && /cpf|cnpj/i.test(e.message)) erroEm("/marcas", erroDoc);
+    console.error("cobrança parceiro", e);
+    erroEm("/marcas", "Não foi possível abrir o pagamento agora. Tente de novo em instantes.");
   }
   redirect(destino);
 }

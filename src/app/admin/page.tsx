@@ -142,7 +142,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
             </div>
           </div>
         ))}
-        <p className="text-xs font-semibold">Se recusar alguém que já pagou, devolva pelo painel do Mercado Pago (o estorno é registrado aqui sozinho).</p>
+        <p className="text-xs font-semibold">Se recusar alguém que já pagou, devolva pelo painel do Asaas (o estorno é registrado aqui sozinho).</p>
       </div>
     );
   }
@@ -239,8 +239,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
             <div className="min-w-0 flex-1">
               <div className="font-extrabold">{g.nome ?? "Sem perfil"} {g.instagram && <span className="opacity-85">@{g.instagram}</span>}</div>
               <div className="text-xs font-semibold opacity-85">
-                {quando(g.criado_em)} · {({ bank_transfer: "Pix", credit_card: "cartão de crédito", debit_card: "cartão de débito" } as Record<string, string>)[g.metodo ?? ""] ?? g.metodo ?? "?"} · nº {g.id}
-                {g.vip_ate && <> · VIP até {new Date(g.vip_ate).toLocaleDateString("pt-BR", { timeZone: "America/Bahia" })}</>}
+                {quando(g.criado_em)} · {({ PIX: "Pix", CREDIT_CARD: "cartão", BOLETO: "boleto", UNDEFINED: "a escolher" } as Record<string, string>)[g.metodo ?? ""] ?? g.metodo ?? "?"} · nº {g.id}
+                {g.vip_ate && <> · VIP {g.vip_ate === "infinity" ? "vitalício" : `até ${new Date(g.vip_ate).toLocaleDateString("pt-BR", { timeZone: "America/Bahia" })}`}</>}
               </div>
             </div>
             <span className="font-extrabold">R$ {Number(g.valor).toFixed(2).replace(".", ",")}</span>

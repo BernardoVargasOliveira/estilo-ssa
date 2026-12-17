@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { rpcLista } from "@/lib/dados";
 import { urlFoto } from "@/lib/fotos";
 import { BAIRROS } from "@/lib/constantes";
-import { confirmarPagamento } from "@/lib/mercadopago";
+import { conferirPendentes } from "@/lib/pagamentos";
 import { FotoCard } from "@/components/FotoCard";
 import { meuParceiro, NICHOS, PRECOS, reais, seguidoresBR, TIPOS_PARCEIRO, type ItemCatalogo, type Parceiro } from "@/lib/marcas";
 import { cadastrarParceiro, pagarCadastro } from "./actions";
@@ -11,7 +11,7 @@ import { cadastrarParceiro, pagarCadastro } from "./actions";
 export const metadata = { title: "Para marcas e promoters · Estilo SSA" };
 
 type Busca = {
-  erro?: string; editar?: string; payment_id?: string; status?: string; collection_status?: string;
+  erro?: string; editar?: string; voltou?: string;
   cat?: string; bairro?: string; nicho?: string; min?: string; max?: string; ordem?: string; todos?: string;
 };
 
@@ -22,16 +22,17 @@ export default async function Marcas({ searchParams }: { searchParams: Promise<B
     data: { user },
   } = await supabase.auth.getUser();
 
+  // Voltou da página de pagamento: confere as cobranças pendentes direto no Asaas (o aviso automático também faz isso)
   let aviso: string | null = null;
-  if (q.payment_id && user) {
+  if (q.voltou && user) {
     try {
-      const r = await confirmarPagamento(q.payment_id);
-      if (r.ok && r.status === "approved") aviso = "Pagamento aprovado! Agora é só esperar a análise do seu cadastro.";
-      else if (r.ok && (r.status === "pending" || r.status === "in_process")) aviso = "Pagamento em análise no Mercado Pago. Assim que confirmar, seu cadastro vai para aprovação.";
-      else aviso = "O pagamento não foi aprovado. Você pode tentar de novo.";
+      const r = await conferirPendentes(user.id);
+      const st = r.find((x) => x.ok && x.tipo === "parceiro");
+      if (st?.ok && st.status === "approved") aviso = "Pagamento aprovado! Agora é só esperar a análise do seu cadastro.";
+      else aviso = "Assim que o pagamento for confirmado, seu cadastro vai para análise. Pix costuma levar menos de 1 minuto.";
     } catch (e) {
-      console.error("confirmar parceiro na volta", e);
-      aviso = "Recebemos sua volta do Mercado Pago. Se o pagamento foi aprovado, ele aparece aqui em alguns minutos.";
+      console.error("conferir parceiro na volta", e);
+      aviso = "Recebemos sua volta. Se o pagamento foi aprovado, ele aparece aqui em alguns minutos.";
     }
   }
 
@@ -78,7 +79,7 @@ export default async function Marcas({ searchParams }: { searchParams: Promise<B
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-xs font-semibold">Pix ou cartão pelo Mercado Pago. Paga uma vez só. Se o cadastro não for aprovado, devolvemos o valor.</p>
+          <p className="mt-2 text-xs font-semibold">Pix ou cartão. Paga uma vez só. Se o cadastro não for aprovado, devolvemos o valor.</p>
         </div>
 
         {!user ? (
@@ -108,8 +109,12 @@ export default async function Marcas({ searchParams }: { searchParams: Promise<B
           ) : !parceiro.pago_em ? (
             <>
               <p className="font-bold">Falta só pagar a taxa de cadastro ({t.texto}). Depois a gente analisa e libera o catálogo.</p>
-              <form action={pagarCadastro}>
-                <button className="pill pw">Pagar {t.texto} com Pix ou cartão →</button>
+              <form action={pagarCadastro} className="mx-auto max-w-sm space-y-3 text-left">
+                <label className="lbl">CPF ou CNPJ de quem paga
+                  <input name="cpf" inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" className="inp mt-1" />
+                  <span className="mt-1 block text-xs font-semibold normal-case tracking-normal">A plataforma de pagamento pede na primeira compra. Não aparece para ninguém.</span>
+                </label>
+                <button className="pill pw w-full">Pagar {t.texto} com Pix ou cartão →</button>
               </form>
             </>
           ) : (
