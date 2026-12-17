@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { quando, type Mensagem } from "@/lib/social";
@@ -13,13 +14,16 @@ export function Chat({
   nome,
   iniciais,
   ativo,
+  tinhaNaoLidas,
 }: {
   conexaoId: string;
   eu: string;
   nome: string;
   iniciais: Mensagem[];
   ativo: boolean;
+  tinhaNaoLidas: boolean;
 }) {
+  const router = useRouter();
   const [mensagens, setMensagens] = useState(iniciais);
   const [texto, setTexto] = useState("");
   const [erro, setErro] = useState<string>();
@@ -28,6 +32,11 @@ export function Chat({
   const fim = useRef<HTMLDivElement>(null);
   const ultimo = useRef(iniciais.at(-1)?.id ?? 0);
   const supabase = useRef(createClient());
+
+  // O servidor já marcou como lida: atualiza o número do menu.
+  useEffect(() => {
+    if (tinhaNaoLidas) router.refresh();
+  }, [tinhaNaoLidas, router]);
 
   useEffect(() => {
     fim.current?.scrollIntoView({ block: "end" });
@@ -103,7 +112,7 @@ export function Chat({
         <div ref={fim} />
       </div>
 
-      {erro && <p className="bg-white px-4 py-2 text-sm font-bold text-rosa">{erro}</p>}
+      {erro && !fechada && <p className="bg-white px-4 py-2 text-sm font-bold text-rosa">{erro}</p>}
 
       {fechada ? (
         <p className="border-t border-white/40 p-4 text-center text-sm font-bold">Esta conversa está fechada.</p>

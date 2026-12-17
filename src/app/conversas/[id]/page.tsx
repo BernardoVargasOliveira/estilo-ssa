@@ -55,7 +55,7 @@ export default async function PaginaConversa({ params }: { params: Promise<{ id:
 
       {error && <p className="glass p-4 text-sm font-bold">Erro ao carregar mensagens: {error.message}</p>}
 
-      <Chat conexaoId={id} eu={user.id} nome={c.nome} iniciais={(mensagens ?? []).reverse()} ativo={c.outro_ativo} />
+      <Chat conexaoId={id} eu={user.id} nome={c.nome} iniciais={(mensagens ?? []).reverse()} ativo={c.outro_ativo} tinhaNaoLidas={c.nao_lidas > 0} />
 
       <p className="text-center text-xs font-semibold opacity-90">
         Seja gentil. Nunca envie dinheiro, senhas ou documentos. Se algo te incomodar, bloqueie ou denuncie.

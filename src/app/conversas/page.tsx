@@ -100,7 +100,7 @@ export default async function Conversas({ searchParams }: { searchParams: Promis
             {!recebidos.length && <Vazio>Nenhum pedido novo.</Vazio>}
             {recebidos.map((c) => (
               <div key={c.id} className="glass flex flex-wrap items-center gap-3 p-3">
-                <Link href={`/p/${c.instagram}`} className="flex min-w-0 flex-1 items-center gap-3">
+                <Link href={`/p/${c.instagram}`} className="flex w-full min-w-0 items-center gap-3 sm:w-auto sm:flex-1">
                   <Avatar url={c.capa ? urlFoto(c.capa) : undefined} alt={c.nome} size={56} />
                   <div className="min-w-0">
                     <div className="truncate text-lg font-extrabold">{c.nome}</div>
