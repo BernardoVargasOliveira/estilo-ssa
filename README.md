@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Estilo SSA
 
-## Getting Started
+Ranking de estilo de Salvador: duelos de looks, rankings de mulheres, homens e misto, filtro por bairro e link de voto para os stories. Nome provisório.
 
-First, run the development server:
+Stack: Next.js 16 (App Router) + Tailwind + Supabase (Auth, Postgres, Storage), deploy na Vercel.
+
+## O que tem nesta versão
+
+- Login sem senha (link por e-mail).
+- Cadastro de perfil: nome, Instagram, categoria, bairro, data de nascimento (18+ obrigatório no banco), aceite de termos.
+- Até 6 fotos por perfil.
+- Todo perfil entra como **pendente** e só aparece depois que um admin aprova em `/admin`.
+- Duelos em `/votar` (categoria e bairro), pontuação Elo, limite de 50 votos por dia e 1 voto por duelo por dia. Só vota quem está logado.
+- Rankings em `/ranking`.
+- Página pública `/p/<instagram>` com botão de votar e de seguir. Esse é o link para os stories.
+- Botão para apagar perfil e fotos.
+
+Fica para depois: pagamento, prêmios, chat, verificação automática de idade, integração oficial com o Instagram.
+
+## Como colocar no ar
+
+1. **Supabase**: crie um projeto em supabase.com (região São Paulo).
+   - SQL Editor: cole e rode `supabase/migrations/0001_inicial.sql`.
+   - Authentication > URL Configuration: em *Site URL* coloque a URL do site (ex.: `https://estilo-ssa.vercel.app`) e em *Redirect URLs* adicione `https://estilo-ssa.vercel.app/auth/confirm` e `http://localhost:3000/auth/confirm`.
+   - Project Settings > API: copie a *Project URL* e a *publishable key*.
+2. **Vercel**: importe este repositório e configure as variáveis:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+   - `NEXT_PUBLIC_SITE_URL` (a URL final do site, sem barra no fim)
+3. **Virar admin**: entre no site uma vez com seu e-mail, depois rode no SQL Editor:
+   ```sql
+   insert into public.admins (user_id)
+   select id from auth.users where email = 'SEU_EMAIL';
+   ```
+   e acesse `/admin`.
+
+## Rodar no computador
 
 ```bash
+cp .env.example .env.local   # preencha com os dados do Supabase
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Antes de cobrar ou dar prêmio
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Verificação real de idade e identidade (documento + selfie).
+- Regulamento do prêmio e checagem da Lei 5.768/1971 com advogado.
+- Termos e política de privacidade revisados (a página `/termos` é provisória).
+- Trocar o e-mail de denúncia em `src/app/p/[instagram]/page.tsx`.
+- E-mail próprio para o login (o envio padrão do Supabase tem limite baixo por hora): configure um SMTP como Resend em Authentication > SMTP.
