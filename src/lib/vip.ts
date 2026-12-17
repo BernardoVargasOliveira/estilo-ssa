@@ -7,7 +7,7 @@ export const PLANOS = {
 } as const;
 export type ChavePlano = keyof typeof PLANOS;
 
-// Descobre o plano pelo valor que o Mercado Pago confirmou (nunca pelo que veio do navegador)
+// Descobre o plano pelo valor que o Asaas confirmou (nunca pelo que veio do navegador)
 export function planoPeloValor(valor: number) {
   if (valor + 0.001 >= PLANOS.vitalicio.preco) return PLANOS.vitalicio;
   if (valor + 0.001 >= PLANOS.mensal.preco) return PLANOS.mensal;
