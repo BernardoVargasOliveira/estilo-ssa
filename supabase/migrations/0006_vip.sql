@@ -1,9 +1,10 @@
--- Estilo SSA: plano VIP (R$ 14,90 por 30 dias, pago por Pix ou cartão no Mercado Pago)
+-- Estilo SSA: plano VIP (R$ 14,90 por 30 dias ou R$ 99,90 vitalício, pago por Pix ou cartão no Mercado Pago)
 -- Rode no Supabase: SQL Editor > cole este arquivo inteiro > Run
 -- Regras de segurança:
 --   * o VIP só é liberado pelo servidor do site, depois de confirmar o pagamento direto com o Mercado Pago;
 --   * ninguém consegue se dar VIP pelo navegador: a função que libera só aceita a chave secreta do servidor;
---   * o VIP não dá votos extras (o prêmio é decidido só por votos grátis).
+--   * o VIP vota sem limite, mas só os 30 primeiros votos do dia de cada pessoa contam para o ranking
+--     oficial (que decide prêmio); os extras vão para a "popularidade", sem prêmio.
 
 -- ---------- Tabelas ----------
 create table if not exists public.vip (
@@ -60,12 +61,21 @@ begin
       where id = p_pagamento;
   end if;
 
+  -- p_dias = 0 quer dizer vitalício
   if p_status = 'approved' and v_antes is distinct from 'approved' then
-    insert into public.vip (user_id, ate) values (p_user, now() + make_interval(days => p_dias))
+    insert into public.vip (user_id, ate)
+      values (p_user, case when p_dias = 0 then 'infinity'::timestamptz else now() + make_interval(days => p_dias) end)
       on conflict (user_id) do update
-        set ate = greatest(public.vip.ate, now()) + make_interval(days => p_dias), atualizado_em = now();
+        set ate = case when p_dias = 0 then 'infinity'::timestamptz
+                       else greatest(public.vip.ate, now()) + make_interval(days => p_dias) end,
+            atualizado_em = now();
   elsif v_antes = 'approved' and p_status in ('refunded', 'charged_back', 'cancelled') then
-    update public.vip set ate = ate - make_interval(days => p_dias), atualizado_em = now() where user_id = p_user;
+    if p_dias = 0 then
+      -- estorno do vitalício: volta a valer só o que sobrar de outros pagamentos mensais aprovados (simplificado: encerra agora)
+      update public.vip set ate = now(), atualizado_em = now() where user_id = p_user;
+    else
+      update public.vip set ate = ate - make_interval(days => p_dias), atualizado_em = now() where user_id = p_user;
+    end if;
   end if;
 
   select ate into v_ate from public.vip where user_id = p_user;
@@ -155,6 +165,177 @@ end;
 $$;
 
 
+-- ---------- Votos: 30 por dia valem para o ranking oficial; VIP vota sem limite ----------
+alter table public.votos add column if not exists oficial boolean not null default true;
+alter table public.profiles add column if not exists popularidade integer not null default 0;
+
+create or replace function public.votar(p_vencedor uuid, p_perdedor uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare
+  v_eleitor uuid := auth.uid();
+  v_rv integer; v_rp integer; v_esperado numeric; v_delta integer;
+  v_hoje integer;
+  oficiais_por_dia constant integer := 30;   -- iguais para todo mundo; decidem o ranking e o prêmio
+  teto_vip constant integer := 1000;         -- só contra robôs
+begin
+  if v_eleitor is null then raise exception 'Entre para votar'; end if;
+  if p_vencedor = p_perdedor then raise exception 'Duelo inválido'; end if;
+  if v_eleitor in (p_vencedor, p_perdedor) then raise exception 'Você não pode votar no seu próprio duelo'; end if;
+
+  select count(*) into v_hoje from public.votos
+    where eleitor_id = v_eleitor and criado_em > now() - interval '1 day';
+
+  if v_hoje >= oficiais_por_dia and not public.eh_vip(v_eleitor) then
+    raise exception 'Você usou seus % votos de hoje. Com o VIP você vota sem limite.', oficiais_por_dia;
+  end if;
+  if v_hoje >= teto_vip then raise exception 'Muitos votos por hoje. Volte amanhã.'; end if;
+
+  if exists (select 1 from public.votos
+             where eleitor_id = v_eleitor and criado_em > now() - interval '1 day'
+               and least(vencedor_id, perdedor_id) = least(p_vencedor, p_perdedor)
+               and greatest(vencedor_id, perdedor_id) = greatest(p_vencedor, p_perdedor)) then
+    raise exception 'Você já votou nesse duelo hoje';
+  end if;
+
+  select rating into v_rv from public.profiles where id = p_vencedor and status = 'aprovado' for update;
+  select rating into v_rp from public.profiles where id = p_perdedor and status = 'aprovado' for update;
+  if v_rv is null or v_rp is null then raise exception 'Perfil indisponível'; end if;
+
+  if v_hoje >= oficiais_por_dia then
+    -- voto extra do VIP: conta só na popularidade, não mexe no ranking oficial
+    insert into public.votos (eleitor_id, vencedor_id, perdedor_id, oficial) values (v_eleitor, p_vencedor, p_perdedor, false);
+    update public.profiles set popularidade = popularidade + 1 where id = p_vencedor;
+    return;
+  end if;
+
+  v_esperado := 1 / (1 + power(10, (v_rp - v_rv) / 400.0));
+  v_delta := greatest(1, round(32 * (1 - v_esperado)));
+
+  insert into public.votos (eleitor_id, vencedor_id, perdedor_id) values (v_eleitor, p_vencedor, p_perdedor);
+  update public.profiles set rating = rating + v_delta, vitorias = vitorias + 1, popularidade = popularidade + 1 where id = p_vencedor;
+  update public.profiles set rating = rating - v_delta, derrotas = derrotas + 1 where id = p_perdedor;
+end;
+$$;
+
+-- ---------- Perfis sugeridos (VIP): parecidos com quem você curte e segue ----------
+create or replace function public.sugestoes_para_mim()
+returns table (id uuid, nome text, instagram text, bairro text, categoria text, capa text, motivo text)
+language plpgsql stable security definer set search_path = public as $$
+declare v_eu uuid := auth.uid();
+begin
+  if v_eu is null then raise exception 'Entre na sua conta'; end if;
+  if not public.eh_vip(v_eu) then raise exception 'Disponível no VIP'; end if;
+  return query
+    with gostos as (
+      select p.categoria, p.bairro from public.seguidores s join public.profiles p on p.id = s.seguido_id
+        where s.seguidor_id = v_eu
+      union all
+      select p.categoria, p.bairro from public.curtidas c
+        join public.fotos f on f.id = c.foto_id join public.profiles p on p.id = f.profile_id
+        where c.user_id = v_eu
+    ),
+    cat as (select g.categoria, count(*) n from gostos g group by g.categoria),
+    bai as (select g.bairro, count(*) n from gostos g group by g.bairro),
+    eu as (select pr.bairro as meu_bairro from public.profiles pr where pr.id = v_eu)
+    select p.id, p.nome, p.instagram, p.bairro, p.categoria,
+      (select f.caminho from public.fotos f where f.profile_id = p.id order by f.criado_em limit 1),
+      case
+        when coalesce(b.n, 0) > 0 then 'Do bairro que você mais curte'
+        when p.bairro = (select e.meu_bairro from eu e) then 'Perto de você'
+        when coalesce(c.n, 0) > 0 then 'No estilo que você curte'
+        else 'Em alta no ranking'
+      end
+    from public.profiles p
+    left join cat c on c.categoria = p.categoria
+    left join bai b on b.bairro = p.bairro
+    where p.status = 'aprovado' and p.id <> v_eu
+      and not exists (select 1 from public.seguidores s where s.seguidor_id = v_eu and s.seguido_id = p.id)
+      and not public.bloqueio_entre(v_eu, p.id)
+    order by coalesce(b.n, 0) * 3 + coalesce(c.n, 0) * 2
+      + case when p.bairro = (select e.meu_bairro from eu e) then 2 else 0 end
+      + p.rating / 500.0 + random() desc
+    limit 12;
+end;
+$$;
+
+-- ---------- Oportunidades de marcas e promoters (o admin publica, o VIP se candidata) ----------
+create table if not exists public.oportunidades (
+  id uuid primary key default gen_random_uuid(),
+  titulo text not null check (char_length(titulo) between 3 and 80),
+  marca text not null check (char_length(marca) between 2 and 60),
+  descricao text not null check (char_length(descricao) between 3 and 600),
+  bairro text,
+  ativa boolean not null default true,
+  criado_em timestamptz not null default now()
+);
+create table if not exists public.candidaturas (
+  oportunidade_id uuid not null references public.oportunidades on delete cascade,
+  user_id uuid not null references auth.users on delete cascade,
+  criado_em timestamptz not null default now(),
+  primary key (oportunidade_id, user_id)
+);
+alter table public.oportunidades enable row level security;
+alter table public.candidaturas enable row level security;
+revoke all on public.oportunidades, public.candidaturas from anon, authenticated;
+
+create or replace function public.listar_oportunidades()
+returns table (id uuid, titulo text, marca text, descricao text, bairro text, criado_em timestamptz, me_candidatei boolean)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'Entre na sua conta'; end if;
+  if not public.eh_vip(auth.uid()) then raise exception 'Disponível no VIP'; end if;
+  return query
+    select o.id, o.titulo, o.marca, o.descricao, o.bairro, o.criado_em,
+      exists (select 1 from public.candidaturas c where c.oportunidade_id = o.id and c.user_id = auth.uid())
+    from public.oportunidades o where o.ativa order by o.criado_em desc limit 50;
+end;
+$$;
+
+create or replace function public.candidatar(p_oportunidade uuid)
+returns void language plpgsql volatile security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'Entre na sua conta'; end if;
+  if not public.eh_vip(auth.uid()) then raise exception 'Disponível no VIP'; end if;
+  if not public.perfil_aprovado(auth.uid()) then
+    raise exception 'Para se candidatar, você precisa de um perfil aprovado. Crie o seu em Meu perfil.';
+  end if;
+  if not exists (select 1 from public.oportunidades where id = p_oportunidade and ativa) then
+    raise exception 'Oportunidade encerrada';
+  end if;
+  insert into public.candidaturas (oportunidade_id, user_id) values (p_oportunidade, auth.uid()) on conflict do nothing;
+end;
+$$;
+
+create or replace function public.criar_oportunidade(p_titulo text, p_marca text, p_descricao text, p_bairro text default null)
+returns void language plpgsql volatile security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Apenas admins'; end if;
+  insert into public.oportunidades (titulo, marca, descricao, bairro)
+    values (btrim(p_titulo), btrim(p_marca), btrim(p_descricao), nullif(btrim(coalesce(p_bairro, '')), ''));
+end;
+$$;
+
+create or replace function public.encerrar_oportunidade(p_id uuid)
+returns void language plpgsql volatile security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Apenas admins'; end if;
+  update public.oportunidades set ativa = false where id = p_id;
+end;
+$$;
+
+create or replace function public.oportunidades_admin()
+returns table (id uuid, titulo text, marca text, descricao text, bairro text, ativa boolean, criado_em timestamptz, candidatos jsonb)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Apenas admins'; end if;
+  return query
+    select o.id, o.titulo, o.marca, o.descricao, o.bairro, o.ativa, o.criado_em,
+      coalesce((select jsonb_agg(jsonb_build_object('nome', p.nome, 'instagram', p.instagram, 'bairro', p.bairro) order by c.criado_em)
+        from public.candidaturas c join public.profiles p on p.id = c.user_id where c.oportunidade_id = o.id), '[]'::jsonb)
+    from public.oportunidades o order by o.ativa desc, o.criado_em desc limit 100;
+end;
+$$;
+
 -- ---------- Admin: últimos pagamentos ----------
 create or replace function public.pagamentos_admin()
 returns table (id text, nome text, instagram text, valor numeric, metodo text, status text, criado_em timestamptz, vip_ate timestamptz)
@@ -174,12 +355,16 @@ $$;
 -- ---------- Quem pode chamar cada função ----------
 revoke execute on function
   public.eh_vip(uuid), public.meu_vip(), public.quem_me_curtiu(), public.total_quem_me_curtiu(),
-  public.pagamentos_admin(),
+  public.pagamentos_admin(), public.sugestoes_para_mim(),
+  public.listar_oportunidades(), public.candidatar(uuid), public.criar_oportunidade(text, text, text, text),
+  public.encerrar_oportunidade(uuid), public.oportunidades_admin(),
   public.registrar_pagamento_vip(text, uuid, numeric, text, text, integer)
   from public, anon, authenticated;
 
 grant execute on function public.eh_vip(uuid) to anon, authenticated;
-grant execute on function public.meu_vip(), public.quem_me_curtiu(), public.total_quem_me_curtiu(), public.pagamentos_admin()
+grant execute on function public.meu_vip(), public.quem_me_curtiu(), public.total_quem_me_curtiu(), public.pagamentos_admin(),
+  public.sugestoes_para_mim(), public.listar_oportunidades(), public.candidatar(uuid),
+  public.criar_oportunidade(text, text, text, text), public.encerrar_oportunidade(uuid), public.oportunidades_admin()
   to authenticated;
 -- Só o servidor do site (chave secreta) libera VIP
 grant execute on function public.registrar_pagamento_vip(text, uuid, numeric, text, text, integer) to service_role;

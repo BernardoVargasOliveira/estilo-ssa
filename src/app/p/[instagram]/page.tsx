@@ -109,6 +109,9 @@ export default async function PaginaPerfil({ params }: Props) {
               </div>
             ))}
           </div>
+          {!!perfil.popularidade && (
+            <p className="mt-3 text-sm font-extrabold">♥ {perfil.popularidade} de popularidade <span className="font-semibold opacity-85">(todos os votos recebidos)</span></p>
+          )}
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <Link href={`/votar?foco=${perfil.id}`} className="pill pw flex-1">Votar em {perfil.nome} →</Link>
             <a href={`https://instagram.com/${perfil.instagram}`} target="_blank" rel="noopener noreferrer" className="pill po flex-1">

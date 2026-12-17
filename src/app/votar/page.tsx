@@ -4,6 +4,7 @@ import { CATEGORIAS, lerCategoria } from "@/lib/constantes";
 import { Filtros } from "@/components/Filtros";
 import { urlFoto } from "@/lib/fotos";
 import type { Foto, Perfil } from "@/lib/tipos";
+import { meuVip, VOTOS_GRATIS } from "@/lib/vip";
 import { Duelo } from "./Duelo";
 
 export const dynamic = "force-dynamic";
@@ -62,12 +63,13 @@ export default async function Votar({
   };
 
   const { data: votosHoje } = user ? await supabase.rpc("meus_votos_hoje") : { data: 0 };
+  const vip = await meuVip(supabase, !!user);
 
   return (
     <div className="wrap max-w-4xl space-y-6 py-8">
       <Titulo />
       {!foco && <Filtros base="/votar" c={c} b={b} />}
-      <Duelo key={par.map((p) => p.id).join()} a={lado(par[0])} b={lado(par[1])} logado={!!user} proximo={proximo} votosHoje={Number(votosHoje ?? 0)} />
+      <Duelo key={par.map((p) => p.id).join()} a={lado(par[0])} b={lado(par[1])} logado={!!user} proximo={proximo} votosHoje={Number(votosHoje ?? 0)} limite={vip.ativo ? null : VOTOS_GRATIS} />
       <div className="text-center">
         <Link href="/ranking" className="pill pw">● Ranking →</Link>
       </div>

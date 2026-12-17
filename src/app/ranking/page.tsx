@@ -77,7 +77,7 @@ export default async function Ranking({ searchParams }: { searchParams: Promise<
             {escondidos > 0 ? <>Mais {escondidos} {escondidos === 1 ? "perfil" : "perfis"} no ranking</> : <>Ranking completo e por bairro</>}
           </p>
           <p className="mt-2 text-sm font-semibold">
-            Com o VIP você vê do {TOP_GRATIS + 1}º lugar em diante, filtra por bairro e descobre quem curtiu você.
+            Com o VIP você vê do {TOP_GRATIS + 1}º lugar em diante, filtra por bairro, vota sem limite e vê quem está perto.
           </p>
           <Link href="/vip" className="pill pw mt-4">Ver o VIP →</Link>
         </div>

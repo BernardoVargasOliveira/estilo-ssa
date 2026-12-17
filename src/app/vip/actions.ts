@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { criarCheckoutVip } from "@/lib/mercadopago";
 
-export async function assinarVip() {
+export async function assinarVip(formData: FormData) {
+  const chave = formData.get("plano") === "vitalicio" ? "vitalicio" : "mensal";
   const supabase = await createClient();
   const {
     data: { user },
@@ -18,7 +19,7 @@ export async function assinarVip() {
 
   let destino: string;
   try {
-    destino = await criarCheckoutVip(user.id, user.email, site);
+    destino = await criarCheckoutVip(user.id, user.email, site, chave);
   } catch (e) {
     console.error("checkout vip", e);
     redirect("/vip?erro=1");

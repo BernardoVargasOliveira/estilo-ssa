@@ -2,6 +2,8 @@ import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { BAIRROS } from "@/lib/constantes";
+import { criarOportunidade, encerrarOportunidade } from "@/app/oportunidades/actions";
 import { rpcLista } from "@/lib/dados";
 import { urlFoto } from "@/lib/fotos";
 import type { Foto, Perfil } from "@/lib/tipos";
@@ -39,8 +41,8 @@ async function mudarStatus(formData: FormData) {
   revalidatePath("/admin");
 }
 
-export default async function Admin({ searchParams }: { searchParams: Promise<{ s?: string }> }) {
-  const { s } = await searchParams;
+export default async function Admin({ searchParams }: { searchParams: Promise<{ s?: string; erro?: string }> }) {
+  const { s, erro: erroForm } = await searchParams;
   const filtro = s ?? "pendente";
   const supabase = await createClient();
   const {
@@ -60,8 +62,53 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         denúncias {!!abertas && <span className="badge ml-2">{abertas}</span>}
       </a>
       <a href="/admin?s=pagamentos" className={`chip ${filtro === "pagamentos" ? "chip-on" : "chip-off"}`}>pagamentos</a>
+      <a href="/admin?s=oportunidades" className={`chip ${filtro === "oportunidades" ? "chip-on" : "chip-off"}`}>oportunidades</a>
     </nav>
   );
+
+  if (filtro === "oportunidades") {
+    type Op = { id: string; titulo: string; marca: string; descricao: string; bairro: string | null; ativa: boolean; criado_em: string; candidatos: { nome: string; instagram: string; bairro: string }[] };
+    const { data: ops, error } = await rpcLista<Op>(supabase, "oportunidades_admin");
+    return (
+      <div className="wrap max-w-3xl space-y-6 py-8">
+        <h1 className="disp glow text-6xl">Admin</h1>
+        {abas}
+        {error && <p className="glass p-4 text-sm font-bold">Erro: {error.message}. Já rodou o SQL 0006_vip no Supabase?</p>}
+        {erroForm && <p className="glass p-4 text-sm font-bold">{erroForm}</p>}
+        <form action={criarOportunidade} className="glass space-y-3 p-5">
+          <p className="lbl">Nova oportunidade (só VIPs veem)</p>
+          <input name="marca" required placeholder="Marca ou promoter (ex.: Loja Axé Moda)" className="inp" />
+          <input name="titulo" required placeholder="Título (ex.: Publi de verão)" className="inp" />
+          <textarea name="descricao" required rows={3} placeholder="O que procuram, o que oferecem, prazo" className="inp" />
+          <select name="bairro" className="inp" defaultValue="">
+            <option value="">Qualquer bairro</option>
+            {BAIRROS.map((x) => <option key={x} value={x}>{x}</option>)}
+          </select>
+          <button className="pill pill-sm pw">Publicar</button>
+        </form>
+        {ops?.map((o) => (
+          <div key={o.id} className={`glass space-y-2 p-4 ${o.ativa ? "" : "opacity-60"}`}>
+            <div className="flex items-start gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="disp text-3xl">{o.titulo}</div>
+                <div className="text-sm font-semibold">{o.marca}{o.bairro && ` · ${o.bairro}`}{!o.ativa && " · encerrada"}</div>
+              </div>
+              {o.ativa && (
+                <form action={encerrarOportunidade}>
+                  <input type="hidden" name="id" value={o.id} />
+                  <button className="chip chip-off">Encerrar</button>
+                </form>
+              )}
+            </div>
+            <p className="lbl">{o.candidatos.length} interessados</p>
+            {o.candidatos.map((c) => (
+              <a key={c.instagram} href={`/p/${c.instagram}`} className="block text-sm font-bold underline">{c.nome} @{c.instagram} · {c.bairro}</a>
+            ))}
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   if (filtro === "pagamentos") {
     type Pg = { id: string; nome: string | null; instagram: string | null; valor: number; metodo: string | null; status: string; criado_em: string; vip_ate: string | null };

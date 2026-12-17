@@ -1,5 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import { VIP_DIAS, VIP_PRECO } from "@/lib/vip";
+import { PLANOS, planoPeloValor, type ChavePlano } from "@/lib/vip";
 
 const API = process.env.MERCADO_PAGO_API ?? "https://api.mercadopago.com";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -21,12 +21,13 @@ async function chamar<T>(caminho: string, init?: RequestInit): Promise<T> {
 }
 
 // Cria a tela de pagamento do Mercado Pago (Pix ou cartão) e devolve o link para onde mandar a pessoa.
-export async function criarCheckoutVip(userId: string, email: string | undefined, site: string) {
+export async function criarCheckoutVip(userId: string, email: string | undefined, site: string, chave: ChavePlano) {
+  const plano = PLANOS[chave];
   const pref = await chamar<{ id: string; init_point: string }>("/checkout/preferences", {
     method: "POST",
     headers: { "X-Idempotency-Key": `${userId}-${Date.now()}` },
     body: JSON.stringify({
-      items: [{ id: "vip-30", title: `Estilo SSA VIP (${VIP_DIAS} dias)`, quantity: 1, unit_price: VIP_PRECO, currency_id: "BRL" }],
+      items: [{ id: plano.id, title: `Estilo SSA VIP (${plano.nome})`, quantity: 1, unit_price: plano.preco, currency_id: "BRL" }],
       payer: email ? { email } : undefined,
       external_reference: userId,
       back_urls: { success: `${site}/vip`, failure: `${site}/vip`, pending: `${site}/vip` },
@@ -55,7 +56,8 @@ export async function confirmarPagamento(id: string) {
   const p = await chamar<Pagamento>(`/v1/payments/${id}`);
   const user = p.external_reference ?? "";
   if (!UUID.test(user)) return { ok: false, motivo: "pagamento sem usuário" } as const;
-  if (p.currency_id !== "BRL" || p.transaction_amount + 0.001 < VIP_PRECO) return { ok: false, motivo: "valor diferente" } as const;
+  const plano = planoPeloValor(p.transaction_amount);
+  if (p.currency_id !== "BRL" || !plano) return { ok: false, motivo: "valor diferente" } as const;
 
   const admin = createAdminClient();
   const { data, error } = await admin.rpc("registrar_pagamento_vip", {
@@ -64,7 +66,7 @@ export async function confirmarPagamento(id: string) {
     p_valor: p.transaction_amount,
     p_metodo: p.payment_type_id ?? null,
     p_status: p.status,
-    p_dias: VIP_DIAS,
+    p_dias: plano.dias,
   });
   if (error) throw new Error(error.message);
   return { ok: true, status: p.status, user, ate: data as string | null } as const;

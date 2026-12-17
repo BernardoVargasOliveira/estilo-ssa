@@ -7,7 +7,6 @@ import { votar } from "./actions";
 
 type Lado = { id: string; nome: string; instagram: string; bairro: string; rating: number; rotulo: string; foto?: string };
 
-const LIMITE = 50;
 const META = 10;
 const SIMBOLOS = ["✦", "★", "♥", "✿", "●"];
 const CORES = ["#ffe14d", "#ffffff", "#5ce1ff", "#b8ff5c"];
@@ -35,12 +34,14 @@ export function Duelo({
   logado,
   proximo,
   votosHoje,
+  limite,
 }: {
   a: Lado;
   b: Lado;
   logado: boolean;
   proximo: string;
   votosHoje: number;
+  limite: number | null;
 }) {
   const router = useRouter();
   const [erro, setErro] = useState<string>();
@@ -119,12 +120,16 @@ export function Duelo({
           );
         })}
       </div>
-      {erro && <p className="text-center text-sm font-bold">{erro}</p>}
+      {erro && (
+        <p className="text-center text-sm font-bold">
+          {erro} {erro.includes("VIP") && <a href="/vip" className="underline">Ver o VIP</a>}
+        </p>
+      )}
       {logado && (
         <div className="glass mx-auto max-w-md p-4">
           <div className="flex justify-between text-xs font-extrabold uppercase tracking-widest">
             <span>Meta: {META - (feitos % META)} para a próxima</span>
-            <span>{feitos} de {LIMITE} hoje</span>
+            <span>{limite ? `${feitos} de ${limite} hoje` : `${feitos} hoje · VIP sem limite`}</span>
           </div>
           <div className="bar mt-2">
             <i style={{ width: `${((feitos % META) / META) * 100}%` }} />
