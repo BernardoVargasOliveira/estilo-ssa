@@ -11,8 +11,10 @@ export default function Termos() {
       <p>Ao enviar fotos, você autoriza que elas apareçam no site, nos duelos e nos rankings enquanto seu perfil existir. Você pode apagar fotos ou o perfil inteiro a qualquer momento em &quot;Meu perfil&quot;. Não são aceitas fotos com nudez, de outras pessoas ou de menores.</p>
       <h2 className="disp pt-2 text-2xl">Votos</h2>
       <p>Votar é grátis e exige login. Há limite diário de votos por pessoa. Votos feitos por robôs ou contas falsas são removidos.</p>
+      <h2 className="disp pt-2 text-2xl">Curtidas, seguir e conversas</h2>
+      <p>Qualquer pessoa com login pode curtir looks e seguir perfis. Só perfis aprovados podem pedir para conversar, e o chat só abre se a outra pessoa aceitar. Você pode desligar os pedidos em &quot;Meu perfil&quot;. Qualquer lado pode bloquear a qualquer momento: a conversa fecha na hora e não chegam novos pedidos. As mensagens só são vistas por quem está na conversa. Ao denunciar uma conversa, uma cópia das últimas mensagens vai para a equipe analisar o caso. Nunca envie dinheiro, senhas ou documentos pelo chat.</p>
       <h2 className="disp pt-2 text-2xl">Seus dados (LGPD)</h2>
-      <p>Guardamos seu e-mail, os dados do perfil, as fotos e a data de nascimento informada, só para operar o ranking. Não vendemos seus dados. Para pedir acesso, correção ou exclusão, use o botão em &quot;Meu perfil&quot; ou escreva para o contato do site.</p>
+      <p>Guardamos seu e-mail, os dados do perfil, as fotos, a data de nascimento informada, suas curtidas e as mensagens das suas conversas, só para operar o ranking. Não vendemos seus dados. Para pedir acesso, correção ou exclusão, use o botão em &quot;Meu perfil&quot; ou escreva para o contato do site.</p>
       <h2 className="disp pt-2 text-2xl">Conduta</h2>
       <p>Perfis que desrespeitarem outras pessoas ou estas regras podem ser suspensos.</p>
     </article>

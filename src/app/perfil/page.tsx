@@ -6,7 +6,7 @@ import { urlFoto } from "@/lib/fotos";
 import type { Foto, Perfil } from "@/lib/tipos";
 import { FormPerfil } from "./FormPerfil";
 import { EnviarFoto } from "./EnviarFoto";
-import { apagarFoto, apagarPerfil } from "./actions";
+import { apagarFoto, apagarPerfil, mudarPedidos } from "./actions";
 
 const MAX_FOTOS = 6;
 const AVISO: Record<Perfil["status"], string> = {
@@ -46,6 +46,24 @@ export default async function MeuPerfil() {
           <p className="lbl mt-4">Seu link de voto para os stories</p>
           <code className="disp mt-1 block break-all text-3xl text-sol">{site}/p/{perfil.instagram}</code>
           <Link href={`/p/${perfil.instagram}`} className="pill pill-sm po mt-3">Ver minha página</Link>
+        </div>
+      )}
+
+      {perfil?.status === "aprovado" && (
+        <div className="glass flex flex-wrap items-center gap-3 p-5">
+          <div className="min-w-0 flex-1">
+            <p className="lbl">Pedidos de conversa</p>
+            <p className="text-sm font-semibold">
+              {perfil.aceita_pedidos === false
+                ? "Desligado: ninguém pode te pedir para conversar."
+                : "Ligado: quem tem perfil aprovado pode te pedir. O chat só abre se você aceitar."}
+            </p>
+          </div>
+          <form action={mudarPedidos}>
+            <input type="hidden" name="aceita" value={perfil.aceita_pedidos === false ? "1" : "0"} />
+            <button className="pill pill-sm pw">{perfil.aceita_pedidos === false ? "Ligar" : "Desligar"}</button>
+          </form>
+          <Link href="/conversas" className="pill pill-sm po">Abrir Papo</Link>
         </div>
       )}
 

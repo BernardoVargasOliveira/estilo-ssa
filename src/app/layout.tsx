@@ -17,6 +17,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  const { data: avisos } = user ? await supabase.rpc("contador_social") : { data: 0 };
 
   return (
     <html lang="pt-BR" className={`${display.variable} ${corpo.variable}`}>
@@ -28,6 +29,12 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             </Link>
             <Link href="/votar" className="hover:underline">Votar</Link>
             <Link href="/ranking" className="hover:underline">Ranking</Link>
+            {user && (
+              <Link href="/conversas" className="flex items-center gap-1 hover:underline">
+                Papo
+                {!!avisos && <span className="badge">{avisos > 99 ? "99+" : avisos}</span>}
+              </Link>
+            )}
             <Link href={user ? "/perfil" : "/entrar"} className="pill pill-sm pw">
               {user ? "Meu perfil" : "Entrar"}
             </Link>

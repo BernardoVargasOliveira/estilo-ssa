@@ -2,8 +2,35 @@ import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { rpcLista } from "@/lib/dados";
 import { urlFoto } from "@/lib/fotos";
 import type { Foto, Perfil } from "@/lib/tipos";
+import { MOTIVOS, type Motivo } from "@/lib/social";
+
+type Denuncia = {
+  id: number;
+  motivo: Motivo;
+  detalhe: string | null;
+  trecho: { de: "denunciante" | "denunciado"; texto: string; em: string }[] | null;
+  status: string;
+  criado_em: string;
+  denunciado_id: string;
+  denunciado_nome: string | null;
+  denunciado_instagram: string | null;
+  denunciado_status: string | null;
+  denuncias_contra: number;
+  denunciante_nome: string | null;
+  denunciante_instagram: string | null;
+};
+
+const dataHora = (iso: string) => new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Bahia", dateStyle: "short", timeStyle: "short" });
+
+async function resolverDenuncia(formData: FormData) {
+  "use server";
+  const supabase = await createClient();
+  await supabase.rpc("resolver_denuncia", { p_id: Number(formData.get("id")), p_suspender: formData.get("suspender") === "1" });
+  revalidatePath("/admin");
+}
 
 async function mudarStatus(formData: FormData) {
   "use server";
@@ -23,6 +50,86 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const { data: ehAdmin } = await supabase.rpc("is_admin");
   if (!ehAdmin) notFound();
 
+  const { data: abertas } = await supabase.rpc("denuncias_abertas");
+  const abas = (
+    <nav className="flex flex-wrap gap-2">
+      {["pendente", "aprovado", "rejeitado", "suspenso"].map((x) => (
+        <a key={x} href={`/admin?s=${x}`} className={`chip ${x === filtro ? "chip-on" : "chip-off"}`}>{x}</a>
+      ))}
+      <a href="/admin?s=denuncias" className={`chip ${filtro === "denuncias" || filtro === "resolvidas" ? "chip-on" : "chip-off"}`}>
+        denúncias {!!abertas && <span className="badge ml-2">{abertas}</span>}
+      </a>
+    </nav>
+  );
+
+  if (filtro === "denuncias" || filtro === "resolvidas") {
+    const { data: denuncias, error } = await rpcLista<Denuncia>(supabase, "denuncias_admin", { p_status: filtro === "denuncias" ? "aberta" : "resolvida" });
+    return (
+      <div className="wrap max-w-3xl space-y-6 py-8">
+        <h1 className="disp glow text-6xl">Admin</h1>
+        {abas}
+        <div className="flex gap-4 text-sm font-bold">
+          <a href="/admin?s=denuncias" className={filtro === "denuncias" ? "underline" : "opacity-75"}>Abertas</a>
+          <a href="/admin?s=resolvidas" className={filtro === "resolvidas" ? "underline" : "opacity-75"}>Resolvidas</a>
+        </div>
+        {error && <p className="glass p-4 text-sm font-bold">Erro: {error.message}. Já rodou o SQL 0004 no Supabase?</p>}
+        {!error && !denuncias?.length && <p className="font-semibold">Nenhuma denúncia aqui.</p>}
+        {denuncias?.map((d) => (
+          <div key={d.id} className="glass space-y-3 p-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <span className="stk text-sm">{MOTIVOS[d.motivo] ?? d.motivo}</span>
+              <span className="text-xs font-semibold">{dataHora(d.criado_em)}</span>
+            </div>
+            <div className="text-sm font-semibold">
+              <div>
+                Denunciado:{" "}
+                {d.denunciado_instagram ? (
+                  <a href={`/p/${d.denunciado_instagram}`} className="font-extrabold underline">{d.denunciado_nome} (@{d.denunciado_instagram})</a>
+                ) : (
+                  <b>perfil apagado</b>
+                )}
+                {d.denunciado_status && <> · status: {d.denunciado_status}</>} · {d.denuncias_contra}{" "}
+                {d.denuncias_contra === 1 ? "denúncia" : "denúncias"} no total
+              </div>
+              <div>
+                Quem denunciou: {d.denunciante_nome ? `${d.denunciante_nome} (@${d.denunciante_instagram})` : "pessoa sem perfil público"}
+              </div>
+            </div>
+            {d.detalhe && <p className="rounded-xl bg-white/20 p-3 text-sm">&ldquo;{d.detalhe}&rdquo;</p>}
+            {!!d.trecho?.length && (
+              <details className="text-sm">
+                <summary className="cursor-pointer font-bold">Ver as últimas {d.trecho.length} mensagens da conversa</summary>
+                <div className="mt-2 max-h-80 space-y-1 overflow-y-auto rounded-xl bg-black/15 p-3">
+                  {d.trecho.map((m, i) => (
+                    <p key={i}>
+                      <b>{m.de === "denunciado" ? d.denunciado_nome ?? "Denunciado" : d.denunciante_nome ?? "Quem denunciou"}:</b> {m.texto}{" "}
+                      <span className="text-[10px] opacity-70">{dataHora(m.em)}</span>
+                    </p>
+                  ))}
+                </div>
+              </details>
+            )}
+            {d.status === "aberta" && (
+              <div className="flex flex-wrap gap-2">
+                <form action={resolverDenuncia}>
+                  <input type="hidden" name="id" value={d.id} />
+                  <button className="chip chip-off">Resolver sem ação</button>
+                </form>
+                {d.denunciado_status && d.denunciado_status !== "suspenso" && (
+                  <form action={resolverDenuncia}>
+                    <input type="hidden" name="id" value={d.id} />
+                    <input type="hidden" name="suspender" value="1" />
+                    <button className="chip chip-on">Suspender perfil e resolver</button>
+                  </form>
+                )}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   const { data: perfis } = await supabase
     .from("profiles")
     .select("*")
@@ -37,11 +144,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   return (
     <div className="wrap max-w-3xl space-y-6 py-8">
       <h1 className="disp glow text-6xl">Admin</h1>
-      <nav className="flex flex-wrap gap-2">
-        {["pendente", "aprovado", "rejeitado", "suspenso"].map((x) => (
-          <a key={x} href={`/admin?s=${x}`} className={`chip ${x === filtro ? "chip-on" : "chip-off"}`}>{x}</a>
-        ))}
-      </nav>
+      {abas}
       {!perfis?.length && <p className="font-semibold">Nada aqui.</p>}
       {perfis?.map((p) => (
         <div key={p.id} className="glass space-y-3 p-4">
