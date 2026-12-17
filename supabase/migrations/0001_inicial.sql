@@ -177,3 +177,13 @@ create policy "dono envia fotos na própria pasta" on storage.objects
 create policy "dono apaga fotos da própria pasta" on storage.objects
   for delete to authenticated
   using (bucket_id = 'fotos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- ---------- Permissões explícitas da API ----------
+-- (funciona mesmo se "Grant API access to new tables automatically" estiver desligado)
+grant usage on schema public to anon, authenticated;
+grant select on public.profiles, public.fotos to anon, authenticated;
+grant delete on public.profiles to authenticated;
+grant insert, delete on public.fotos to authenticated;
+revoke all on public.votos, public.admins from anon, authenticated;
+grant execute on function public.sortear_duelo(text, text, uuid) to anon, authenticated;
+grant execute on function public.is_admin() to anon, authenticated;
