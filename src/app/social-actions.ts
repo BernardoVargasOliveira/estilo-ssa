@@ -62,14 +62,17 @@ export async function denunciar(dados: {
   motivo: Motivo;
   detalhe: string;
   conexao?: string;
+  proposta?: string;
   bloquearTambem: boolean;
 }): Promise<R> {
-  const r = await rpc("denunciar", {
-    p_denunciado: dados.denunciado,
-    p_motivo: dados.motivo,
-    p_detalhe: dados.detalhe,
-    p_conexao: dados.conexao ?? null,
-  });
+  const r = dados.proposta
+    ? await rpc("denunciar_proposta", { p_proposta: dados.proposta, p_motivo: dados.motivo, p_detalhe: dados.detalhe })
+    : await rpc("denunciar", {
+        p_denunciado: dados.denunciado,
+        p_motivo: dados.motivo,
+        p_detalhe: dados.detalhe,
+        p_conexao: dados.conexao ?? null,
+      });
   if ("erro" in r) return { erro: r.erro };
   if (dados.bloquearTambem) return bloquear(dados.denunciado);
   return {};

@@ -7,6 +7,27 @@
   --color-sol: #ffe14d;
 }
 
+/* ---------- Clima de cada área: os valores padrão são os do Votar/Início ---------- */
+:root {
+  --fundo: linear-gradient(165deg, #ff2d95 0%, #ff5f7e 45%, #ffa53b 100%);
+  --tinta: #fff;
+  --tinta-suave: rgba(255, 255, 255, .85);
+  --barra: #ff3b8d;
+  --barra-tinta: #fff;
+  --barra-linha: transparent;
+  --botao: #fff;
+  --botao-tinta: var(--color-rosa);
+  --contorno: rgba(255, 255, 255, .85);
+  --vidro: rgba(255, 255, 255, .15);
+  --vidro-borda: rgba(255, 255, 255, .38);
+  --campo: rgba(255, 255, 255, .18);
+  --campo-borda: rgba(255, 255, 255, .65);
+  --linha-hover: rgba(255, 255, 255, .14);
+  --sombra: rgba(110, 0, 70, .25);
+  --aba-on: #fff;
+  --aba-on-tinta: var(--color-rosa);
+}
+
 body {
   margin: 0;
   color: #fff;
@@ -21,11 +42,11 @@ body {
 
 .pill { display: inline-block; border-radius: 999px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; font-size: 13px; padding: 12px 22px; min-height: 44px; text-align: center; }
 .pill-sm { padding: 8px 14px; min-height: 0; }
-.pw { background: #fff; color: var(--color-rosa); box-shadow: 0 10px 30px rgba(110, 0, 70, .3); }
-.po { border: 2px solid rgba(255, 255, 255, .85); color: #fff; }
+.pw { background: var(--botao); color: var(--botao-tinta); box-shadow: 0 10px 30px var(--sombra); }
+.po { border: 2px solid var(--contorno); color: var(--tinta); }
 .py { background: var(--color-sol); color: #c2105f; }
 
-.glass { background: rgba(255, 255, 255, .15); border: 1px solid rgba(255, 255, 255, .38); backdrop-filter: blur(8px); border-radius: 24px; }
+.glass { background: var(--vidro); border: 1px solid var(--vidro-borda); backdrop-filter: blur(8px); border-radius: 24px; }
 
 .card { display: block; border-radius: 24px; overflow: hidden; position: relative; transition: transform .18s ease, box-shadow .18s; box-shadow: 0 18px 40px rgba(90, 0, 60, .35); text-align: left; background: #2a0a24; }
 .card:hover { transform: translateY(-4px) rotate(-.8deg); }
@@ -37,14 +58,14 @@ body {
 .stk { display: inline-block; transform: rotate(-4deg); background: var(--color-sol); color: #c2105f; padding: 2px 10px; border-radius: 8px; font-weight: 800; }
 
 .chip { border-radius: 999px; padding: 8px 16px; font-weight: 800; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; min-height: 40px; display: inline-flex; align-items: center; }
-.chip-on { background: #fff; color: var(--color-rosa); }
-.chip-off { border: 2px solid rgba(255, 255, 255, .7); color: #fff; background: transparent; }
+.chip-on { background: var(--botao); color: var(--botao-tinta); }
+.chip-off { border: 2px solid var(--contorno); color: var(--tinta); background: transparent; }
 .chip-off option, .inp option { color: #111; }
 
-.inp { width: 100%; border-radius: 14px; border: 2px solid rgba(255, 255, 255, .65); background: rgba(255, 255, 255, .18); padding: 10px 12px; color: #fff; font-size: 16px; }
+.inp { width: 100%; border-radius: 14px; border: 2px solid var(--campo-borda); background: var(--campo); padding: 10px 12px; color: var(--tinta); font-size: 16px; }
 .lbl { display: block; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
 .rk { border-radius: 20px; transition: background .15s; }
-.rk:hover { background: rgba(255, 255, 255, .14); }
+.rk:hover { background: var(--linha-hover); }
 .medal { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; }
 
 .confete { position: fixed; pointer-events: none; z-index: 50; font-size: 22px; font-weight: 900; animation: sobe 900ms ease-out forwards; }
@@ -101,4 +122,87 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .balao.dela { background: var(--color-sol); color: #6b0a3c; border-bottom-left-radius: 6px; }
 @media (prefers-reduced-motion: reduce) { .bate { animation: none; } }
 
+
 }
+
+/* ---------- Moldura, topo e menu de baixo ---------- */
+.moldura { min-height: 100vh; background: var(--fundo); background-attachment: fixed; color: var(--tinta); }
+.topo { position: sticky; top: 0; z-index: 20; background: var(--barra); color: var(--barra-tinta); border-bottom: 1px solid var(--barra-linha); box-shadow: 0 6px 24px var(--sombra); }
+.rodape { color: var(--tinta-suave); }
+.coroa { width: 40px; height: 40px; flex: none; border-radius: 50%; background: #1d0b19; color: #f0c86a; display: grid; place-items: center; transition: transform .15s; }
+.coroa:hover { transform: rotate(-8deg) scale(1.06); }
+.aba { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 8px 12px; text-transform: uppercase; letter-spacing: .06em; font-size: 12px; font-weight: 800; transition: background .15s; }
+.aba:hover { background: var(--linha-hover); }
+.aba[aria-current="page"] { background: var(--aba-on); color: var(--aba-on-tinta); }
+.menu-baixo { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 30; height: 64px; box-sizing: border-box; padding: 7px; border-radius: 999px; background: #1d0b19; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 12px 30px rgba(20, 0, 15, .45); max-width: 480px; margin: 0 auto; }
+.mb-item { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 50px; height: 50px; border-radius: 999px; color: #d9c3d1; }
+.mb-on { padding: 0 16px; font-weight: 800; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+.mb-ponto { position: absolute; top: 10px; right: 10px; width: 9px; height: 9px; border-radius: 50%; background: #ffe14d; }
+.mb-on[data-alvo="votar"], .mb-on[data-alvo="inicio"] { background: #ff3b8d; color: #fff; }
+.mb-on[data-alvo="ranking"] { background: #ffd23f; color: #3b0a52; }
+.mb-on[data-alvo="perto"] { background: #5cffc8; color: #06323a; }
+.mb-on[data-alvo="papo"] { background: #fff; color: #c2105f; }
+.mb-on[data-alvo="perfil"] { background: #ff7a3d; color: #3a0b2a; }
+.mb-on[data-alvo="marcas"] { background: #f6f3ee; color: #1d1720; }
+@media (prefers-reduced-motion: reduce) { .coroa, .aba { transition: none; } }
+
+/* Ranking: o Pódio. Roxo de premiação com dourado. */
+[data-area="ranking"] {
+  --fundo: linear-gradient(170deg, #4a0a8a 0%, #8e0f9a 55%, #d4157f 100%);
+  --barra: #4f0b8f; --color-sol: #ffd23f; --botao-tinta: #6a0d9e;
+  --aba-on: #ffd23f; --aba-on-tinta: #3b0a52; --sombra: rgba(40, 0, 70, .35);
+}
+/* Perto: o Radar. Noite de Salvador, verde menta. */
+[data-area="perto"] {
+  --fundo: radial-gradient(circle at 50% 320px, transparent 0 139px, rgba(92, 255, 200, .14) 140px 141px, transparent 142px 279px, rgba(92, 255, 200, .1) 280px 281px, transparent 282px 459px, rgba(92, 255, 200, .07) 460px 461px, transparent 462px), radial-gradient(circle at 50% 30%, #0f5d6b 0%, #0a2a40 45%, #061322 100%);
+  --barra: #071c2e; --destaque: #5cffc8; --botao: #5cffc8; --botao-tinta: #06323a;
+  --contorno: rgba(92, 255, 200, .6); --vidro: rgba(255, 255, 255, .07); --vidro-borda: rgba(92, 255, 200, .3);
+  --campo-borda: rgba(92, 255, 200, .5); --aba-on: #5cffc8; --aba-on-tinta: #06323a; --sombra: rgba(0, 10, 20, .5);
+}
+/* Perfil: capa de revista. Laranja sol. */
+[data-area="perfil"] {
+  --fundo: linear-gradient(160deg, #e8431c 0%, #f2741c 100%);
+  --barra: #d93a14; --botao-tinta: #c4401a; --aba-on-tinta: #c4401a; --sombra: rgba(120, 30, 0, .3);
+}
+/* VIP: o Ouro. Preto e dourado. */
+[data-area="vip"] {
+  --fundo: radial-gradient(circle at 50% 0%, #3a1530 0%, #160a14 55%, #0c060b 100%);
+  --tinta: #f7efe6; --tinta-suave: #c9b8ab; --barra: #140910; --barra-tinta: #f7efe6; --barra-linha: rgba(240, 200, 106, .25);
+  --destaque: #f0c86a; --botao: linear-gradient(100deg, #f7dc8f, #e0b04a); --botao-tinta: #2a1606;
+  --contorno: rgba(240, 200, 106, .7); --vidro: rgba(255, 255, 255, .04); --vidro-borda: rgba(240, 200, 106, .35);
+  --campo: rgba(255, 255, 255, .06); --campo-borda: rgba(240, 200, 106, .45); --linha-hover: rgba(240, 200, 106, .1);
+  --aba-on: #f0c86a; --aba-on-tinta: #2a1606; --sombra: rgba(0, 0, 0, .5);
+}
+[data-area="vip"] .glow { text-shadow: 0 0 40px rgba(240, 200, 106, .35); }
+/* Papo: a Sala. Fundo claro e calmo para ler. */
+[data-area="papo"] {
+  --fundo: #fff3ee; --tinta: #3a0b2a; --tinta-suave: #7a5a6c; --barra: #fff; --barra-tinta: #3a0b2a; --barra-linha: #f3d3dd;
+  --destaque: #c2105f; --botao: #e0177d; --botao-tinta: #fff; --contorno: rgba(58, 11, 42, .3);
+  --vidro: #fff; --vidro-borda: #f3d3dd; --campo: #fff8f5; --campo-borda: #ecc9d6; --linha-hover: #ffe3ee;
+  --aba-on: #e0177d; --aba-on-tinta: #fff; --sombra: rgba(120, 20, 70, .1);
+}
+/* Marcas: o Estúdio. Sóbrio, de negócio. */
+[data-area="marcas"] {
+  --fundo: #f6f3ee; --tinta: #1d1720; --tinta-suave: #6b5e66; --barra: #fff; --barra-tinta: #1d1720; --barra-linha: #e4ddd5;
+  --destaque: #c2105f; --botao: #1d1720; --botao-tinta: #fff; --contorno: #1d1720;
+  --vidro: #fff; --vidro-borda: #e4ddd5; --campo: #fff; --campo-borda: #d8cfc5; --linha-hover: #efe9e2;
+  --aba-on: #1d1720; --aba-on-tinta: #fff; --sombra: rgba(30, 20, 30, .08);
+}
+[data-area="marcas"] .glass { border-radius: 18px; backdrop-filter: none; }
+/* Admin: o Bastidor. */
+[data-area="admin"] {
+  --fundo: linear-gradient(160deg, #2b2730, #46404c); --barra: #1f1c22; --sombra: rgba(0, 0, 0, .4);
+}
+/* Destaque de texto (o amarelo vira menta, ouro ou rosa escuro; adesivos e selos seguem amarelos) */
+:is([data-area="perto"], [data-area="vip"], [data-area="papo"], [data-area="marcas"]) .text-sol { color: var(--destaque); }
+/* Ajustes das áreas claras (Papo e Marcas) */
+:is([data-area="papo"], [data-area="marcas"]) .glow { text-shadow: none; }
+:is([data-area="papo"], [data-area="marcas"]) .glass { box-shadow: 0 10px 30px var(--sombra); }
+:is([data-area="papo"], [data-area="marcas"]) .bg-white\/15 { background: rgba(0, 0, 0, .05); }
+:is([data-area="papo"], [data-area="marcas"]) .border-white\/40 { border-color: var(--vidro-borda); }
+:is([data-area="papo"], [data-area="marcas"]) .placeholder\:text-white\/70::placeholder { color: var(--tinta-suave); }
+:is([data-area="papo"], [data-area="marcas"]) .coracao { background: #fff; color: var(--tinta); border-color: var(--vidro-borda); }
+[data-area="papo"] .balao.minha { background: #fff; border: 1px solid #f0d6df; color: #3a0b2a; box-shadow: none; }
+[data-area="papo"] .py { background: #e0177d; color: #fff; }
+[data-area="marcas"] .py { background: #1d1720; color: #fff; }
+[data-area="papo"] .balao.dela { background: #ffe3ee; color: #3a0b2a; box-shadow: none; }

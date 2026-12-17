@@ -10,6 +10,7 @@ export function BloquearDenunciar({
   alvoId,
   nome,
   conexaoId,
+  propostaId,
   logado,
   volta,
   depoisDeBloquear,
@@ -17,6 +18,7 @@ export function BloquearDenunciar({
   alvoId: string;
   nome: string;
   conexaoId?: string;
+  propostaId?: string;
   logado: boolean;
   volta: string;
   depoisDeBloquear?: string;
@@ -41,7 +43,7 @@ export function BloquearDenunciar({
     e.preventDefault();
     if (!motivo) return setErro("Escolha um motivo.");
     start(async () => {
-      const r = await denunciar({ denunciado: alvoId, motivo, detalhe, conexao: conexaoId, bloquearTambem: tambem });
+      const r = await denunciar({ denunciado: alvoId, motivo, detalhe, conexao: conexaoId, proposta: propostaId, bloquearTambem: tambem });
       if (r.erro) return setErro(r.erro);
       setOk("Denúncia enviada. Obrigado! Nossa equipe vai analisar.");
       setAberto(undefined);
@@ -101,7 +103,7 @@ export function BloquearDenunciar({
             O que aconteceu? (opcional)
             <textarea value={detalhe} onChange={(e) => setDetalhe(e.target.value)} maxLength={500} rows={3} className="inp mt-1" />
           </label>
-          {conexaoId && (
+          {(conexaoId || propostaId) && (
             <p className="text-xs">As últimas mensagens desta conversa vão junto para a equipe analisar.</p>
           )}
           <label className="flex items-center gap-2 font-semibold">

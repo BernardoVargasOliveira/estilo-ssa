@@ -7,6 +7,13 @@ import type { Foto, Perfil } from "@/lib/tipos";
 import { FormPerfil } from "./FormPerfil";
 import { EnviarFoto } from "./EnviarFoto";
 import { apagarFoto, apagarPerfil, mudarPedidos } from "./actions";
+import { Avatar } from "@/components/Avatar";
+import { rpcLista } from "@/lib/dados";
+import { meuVip, PLANOS, validadeVip } from "@/lib/vip";
+import type { MidiaKit } from "@/lib/marcas";
+import { MidiaKitForm } from "./MidiaKit";
+
+type Curtiu = { nome: string; instagram: string; capa: string | null; curtidas: number; ultima_em: string };
 
 const MAX_FOTOS = 6;
 const AVISO: Record<Perfil["status"], string> = {
@@ -16,7 +23,8 @@ const AVISO: Record<Perfil["status"], string> = {
   suspenso: "Seu perfil está suspenso.",
 };
 
-export default async function MeuPerfil() {
+export default async function MeuPerfil({ searchParams }: { searchParams: Promise<{ kit?: string; erro?: string }> }) {
+  const { kit: kitSalvo, erro } = await searchParams;
   const supabase = await createClient();
   const {
     data: { user },
@@ -28,6 +36,10 @@ export default async function MeuPerfil() {
     ? await supabase.from("fotos").select("*").eq("profile_id", user.id).order("criado_em").returns<Foto[]>()
     : { data: [] as Foto[] };
   const site = process.env.NEXT_PUBLIC_SITE_URL ?? "";
+  const vip = await meuVip(supabase, true);
+  const { data: totalCurtiu } = perfil ? await supabase.rpc("total_quem_me_curtiu") : { data: 0 };
+  const { data: quemCurtiu } = perfil && vip.ativo ? await rpcLista<Curtiu>(supabase, "quem_me_curtiu") : { data: null };
+  const { data: kits } = perfil && vip.ativo ? await rpcLista<MidiaKit>(supabase, "meu_midia_kit") : { data: null };
 
   return (
     <div className="wrap max-w-3xl space-y-8 py-8">
@@ -39,6 +51,50 @@ export default async function MeuPerfil() {
       </div>
 
       {perfil && <p className="glass p-4 text-sm font-semibold">{AVISO[perfil.status]}</p>}
+
+      <div className="glass flex flex-wrap items-center gap-3 p-5">
+        <div className="min-w-0 flex-1">
+          <p className="lbl">Plano</p>
+          {vip.ativo ? (
+            <p className="text-sm font-semibold"><span className="stk stk-v mr-2">VIP</span> {validadeVip(vip)} · <Link href="/sugestoes" className="underline">perfis para você</Link> · <Link href="/oportunidades" className="underline">oportunidades</Link></p>
+          ) : (
+            <p className="text-sm font-semibold">Grátis. Com o VIP ({PLANOS.mensal.texto} por 30 dias ou {PLANOS.vitalicio.texto} vitalício) você vê o ranking inteiro, quem está perto e quem curtiu você.</p>
+          )}
+        </div>
+        <Link href="/vip" className="pill pill-sm pw">{vip.vitalicio ? "VIP" : vip.ativo ? "Somar dias" : "Ser VIP"}</Link>
+      </div>
+
+      {perfil && (
+        <div className="glass p-5">
+          <p className="lbl">Quem curtiu seus looks</p>
+          {quemCurtiu ? (
+            quemCurtiu.length ? (
+              <ul className="mt-3 space-y-2">
+                {quemCurtiu.map((q) => (
+                  <li key={q.instagram}>
+                    <Link href={`/p/${q.instagram}`} className="rk flex items-center gap-3 p-2">
+                      <Avatar url={q.capa ? urlFoto(q.capa) : undefined} alt={q.nome} size={40} />
+                      <div className="flex-1">
+                        <div className="font-extrabold">{q.nome}</div>
+                        <div className="text-xs font-semibold opacity-85">@{q.instagram}</div>
+                      </div>
+                      <span className="text-sm font-extrabold">{q.curtidas} ♥</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-1 text-sm font-semibold">Ninguém com perfil curtiu ainda. Compartilhe seu link!</p>
+            )
+          ) : (
+            <p className="mt-1 text-sm font-semibold">
+              {Number(totalCurtiu ?? 0) > 0
+                ? <>{String(totalCurtiu)} {Number(totalCurtiu) === 1 ? "pessoa curtiu" : "pessoas curtiram"} seus looks. <Link href="/vip" className="underline">Veja quem com o VIP</Link>.</>
+                : "Quando alguém curtir seus looks, aparece aqui."}
+            </p>
+          )}
+        </div>
+      )}
 
       {perfil?.status === "aprovado" && (
         <div className="glass p-5">
@@ -65,6 +121,10 @@ export default async function MeuPerfil() {
           </form>
           <Link href="/conversas" className="pill pill-sm po">Abrir Papo</Link>
         </div>
+      )}
+
+      {perfil && (
+        <MidiaKitForm kit={kits?.[0] ?? null} vip={vip.ativo} aprovado={perfil.status === "aprovado"} salvo={kitSalvo === "ok"} erro={erro} />
       )}
 
       <FormPerfil key={perfil ? `${perfil.nome}|${perfil.instagram}|${perfil.categoria}|${perfil.bairro}|${perfil.bio}` : "novo"} perfil={perfil} />
