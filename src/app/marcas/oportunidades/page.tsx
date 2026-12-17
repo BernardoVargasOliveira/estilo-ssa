@@ -33,7 +33,7 @@ export default async function MinhasOportunidades({ searchParams }: { searchPara
   return (
     <div className="wrap max-w-3xl space-y-6 py-8">
       <div className="flex items-end justify-between gap-3">
-        <h1 className="disp glow text-6xl">Minhas oportu<span className="text-sol">nidades</span></h1>
+        <h1 className="disp glow text-5xl sm:text-6xl">Minhas <span className="text-sol">vagas</span></h1>
         <Link href="/marcas" className="pill pill-sm po">Catálogo</Link>
       </div>
       <p className="font-semibold">Publique uma vaga aberta (publi, evento, lista VIP, desfile). Os membros VIP veem em Oportunidades e se candidatam; você vê aqui quem se candidatou, com o mídia kit.</p>

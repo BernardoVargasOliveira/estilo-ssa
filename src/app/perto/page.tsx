@@ -5,6 +5,8 @@ import { rpcLista } from "@/lib/dados";
 import { urlFoto } from "@/lib/fotos";
 import { CATEGORIAS, lerCategoria, type ChaveCategoria } from "@/lib/constantes";
 import { Avatar } from "@/components/Avatar";
+import { SoVip } from "@/components/SoVip";
+import { meuVip } from "@/lib/vip";
 import { Controles } from "./Controles";
 
 export const metadata = { title: "Perto de mim · Estilo SSA" };
@@ -28,6 +30,11 @@ export default async function PertoDeMim({ searchParams }: { searchParams: Promi
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/entrar?volta=/perto");
+
+  const vip = await meuVip(supabase, true);
+  if (!vip.ativo) {
+    return <SoVip titulo="Perto de mim" texto="Com o VIP você vê quem está com estilo aqui pertinho, só entre quem também quis aparecer." logado volta="/perto" />;
+  }
 
   const [{ data: perfil }, { data: ligadoAte }] = await Promise.all([
     supabase.from("profiles").select("status").eq("id", user.id).maybeSingle<{ status: string }>(),

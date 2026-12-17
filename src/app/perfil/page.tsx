@@ -10,7 +10,7 @@ import { apagarFoto, apagarPerfil, mudarPedidos } from "./actions";
 import { Avatar } from "@/components/Avatar";
 import { rpcLista } from "@/lib/dados";
 import { meuVip, PLANOS, validadeVip } from "@/lib/vip";
-import type { MidiaKit } from "@/lib/marcas";
+import { meuParceiro, type MidiaKit } from "@/lib/marcas";
 import { MidiaKitForm } from "./MidiaKit";
 
 type Curtiu = { nome: string; instagram: string; capa: string | null; curtidas: number; ultima_em: string };
@@ -32,6 +32,8 @@ export default async function MeuPerfil({ searchParams }: { searchParams: Promis
   if (!user) redirect("/entrar?volta=/perfil");
 
   const { data: perfil } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle<Perfil>();
+  // Marca ou promoter sem perfil de membro: a aba "Eu" é a conta de parceiro
+  if (!perfil && (await meuParceiro(supabase))) redirect("/marcas/conta");
   const { data: fotos } = perfil
     ? await supabase.from("fotos").select("*").eq("profile_id", user.id).order("criado_em").returns<Foto[]>()
     : { data: [] as Foto[] };
@@ -107,7 +109,7 @@ export default async function MeuPerfil({ searchParams }: { searchParams: Promis
 
       {perfil?.status === "aprovado" && (
         <div className="glass flex flex-wrap items-center gap-3 p-5">
-          <div className="min-w-0 flex-1">
+          <div className="w-full sm:w-auto sm:min-w-0 sm:flex-1">
             <p className="lbl">Pedidos de conversa</p>
             <p className="text-sm font-semibold">
               {perfil.aceita_pedidos === false

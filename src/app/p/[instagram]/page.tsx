@@ -71,7 +71,7 @@ export default async function PaginaPerfil({ params, searchParams }: Props) {
   // Mídia kit: a função só devolve algo para marca aprovada ou admin
   const { data: kits } = logado && !proprio ? await rpcLista<MidiaKit>(supabase, "midia_kit_de", { p_profile: perfil.id }) : { data: null };
   const kit = kits?.[0];
-  const parceiro = kit ? await meuParceiro(supabase) : null;
+  const parceiro = logado && !proprio ? await meuParceiro(supabase) : null;
   const curtidasPor = new Map((curtidas ?? []).map((c) => [c.foto_id, c]));
   const social: Social = socialRows?.[0] ?? { seguidores: 0, sigo: false, conexao: null, conexao_id: null, eu_aprovado: false };
   const coracao = (fotoId: string) => {
@@ -125,7 +125,16 @@ export default async function PaginaPerfil({ params, searchParams }: Props) {
               Instagram @{perfil.instagram}
             </a>
           </div>
-          <AcoesPerfil perfilId={perfil.id} nome={perfil.nome} social={social} logado={logado} proprio={proprio} volta={volta} />
+          {parceiro && !social.eu_aprovado ? (
+            // Marca ou promoter: o contato é pela proposta, não por pedido de conversa
+            kit ? (
+              <a href="#midia-kit" className="pill py mt-3 block w-full">Ver mídia kit e mandar proposta ↓</a>
+            ) : (
+              <p className="mt-3 text-xs font-semibold">Este perfil não está no catálogo. Só membros VIP com mídia kit recebem propostas.</p>
+            )
+          ) : (
+            <AcoesPerfil perfilId={perfil.id} nome={perfil.nome} social={social} logado={logado} proprio={proprio} volta={volta} />
+          )}
           <CopiarLink url={`${site}/p/${perfil.instagram}`} />
         </div>
       </div>

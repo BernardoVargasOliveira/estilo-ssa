@@ -206,3 +206,6 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 [data-area="papo"] .py { background: #e0177d; color: #fff; }
 [data-area="marcas"] .py { background: #1d1720; color: #fff; }
 [data-area="papo"] .balao.dela { background: #ffe3ee; color: #3a0b2a; box-shadow: none; }
+
+/* Nada passa da borda da tela no celular (faixas giradas, selos do perfil) */
+html, body { overflow-x: clip; }

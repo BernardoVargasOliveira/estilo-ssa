@@ -8,6 +8,7 @@ import { capas } from "@/lib/dados";
 import { urlFoto } from "@/lib/fotos";
 import type { Perfil } from "@/lib/tipos";
 import { meuVip, TOP_GRATIS } from "@/lib/vip";
+import { meuParceiro } from "@/lib/marcas";
 
 export default async function Ranking({ searchParams }: { searchParams: Promise<{ c?: string; b?: string }> }) {
   const { c: cRaw, b: bRaw } = await searchParams;
@@ -16,8 +17,10 @@ export default async function Ranking({ searchParams }: { searchParams: Promise<
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const vip = await meuVip(supabase, !!user);
-  // Sem VIP: top 10 e sem filtro de bairro
+  const [vipAtual, parceiro] = await Promise.all([meuVip(supabase, !!user), user ? meuParceiro(supabase) : null]);
+  // Marca ou promoter aprovado vê o ranking completo, como o VIP
+  const vip = { ...vipAtual, ativo: vipAtual.ativo || parceiro?.status === "aprovado" };
+  // Sem VIP: top 3 e sem filtro de bairro
   const b = vip.ativo ? bRaw : undefined;
 
   let q = supabase

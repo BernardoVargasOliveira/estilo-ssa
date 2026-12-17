@@ -27,7 +27,7 @@ export function Moldura({
         { href: "/propostas", rotulo: "Propostas", icone: "papo", area: "marcas", badge: avisos },
         { href: "/marcas/oportunidades", rotulo: "Vagas", icone: "vagas", area: "marcas" },
         { href: "/ranking", rotulo: "Ranking", icone: "ranking", area: "ranking" },
-        { href: "/perfil", rotulo: "Eu", icone: "eu", area: "perfil" },
+        { href: "/marcas/conta", rotulo: "Eu", icone: "eu", area: "marcas" },
       ]
     : [
         { href: "/votar", rotulo: "Votar", icone: "votar", area: "votar" },
@@ -37,7 +37,10 @@ export function Moldura({
         { href: logado ? "/perfil" : "/entrar", rotulo: logado ? "Eu" : "Entrar", icone: "eu", area: "perfil" },
       ];
 
-  const ativo = (i: Item) => caminho === i.href || caminho.startsWith(i.href + "/") || (!parceiro && i.area === area && area !== "marcas");
+  // Só o item que mais combina com a rota fica aceso (ex.: /marcas/oportunidades acende Vagas, não Catálogo)
+  const casa = (i: Item) => caminho === i.href || caminho.startsWith(i.href + "/");
+  const melhor = itens.filter(casa).sort((a, b) => b.href.length - a.href.length)[0];
+  const ativo = (i: Item) => (melhor ? melhor === i : !parceiro && i.area === area && area !== "marcas");
 
   return (
     <div data-area={area} className="moldura">
@@ -61,8 +64,8 @@ export function Moldura({
               <Icone nome="coroa" />
             </Link>
           )}
-          <Link href={logado ? "/perfil" : "/entrar"} className="pill pill-sm pw hidden sm:inline-block">
-            {logado ? "Meu perfil" : "Entrar"}
+          <Link href={parceiro ? "/marcas/conta" : logado ? "/perfil" : "/entrar"} className="pill pill-sm pw hidden sm:inline-block">
+            {parceiro ? "Minha conta" : logado ? "Meu perfil" : "Entrar"}
           </Link>
         </nav>
       </header>
