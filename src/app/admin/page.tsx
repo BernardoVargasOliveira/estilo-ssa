@@ -8,6 +8,7 @@ import { rpcLista } from "@/lib/dados";
 import { urlFoto } from "@/lib/fotos";
 import type { Foto, Perfil } from "@/lib/tipos";
 import { MOTIVOS, type Motivo } from "@/lib/social";
+import { TIPOS_PARCEIRO, type TipoParceiro } from "@/lib/marcas";
 
 type Denuncia = {
   id: number;
@@ -41,6 +42,25 @@ async function mudarStatus(formData: FormData) {
   revalidatePath("/admin");
 }
 
+async function mudarStatusParceiro(formData: FormData) {
+  "use server";
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("definir_status_parceiro", {
+    p_user: String(formData.get("id")),
+    p_status: String(formData.get("status")),
+    p_cortesia: formData.get("cortesia") === "1",
+  });
+  if (error) redirect(`/admin?s=${String(formData.get("volta") ?? "marcas")}&erro=${encodeURIComponent(error.message)}`);
+  revalidatePath("/admin");
+}
+
+async function conferir(formData: FormData) {
+  "use server";
+  const supabase = await createClient();
+  await supabase.rpc("conferir_seguidores", { p_user: String(formData.get("id")), p_conferido: formData.get("ok") === "1" });
+  revalidatePath("/admin");
+}
+
 export default async function Admin({ searchParams }: { searchParams: Promise<{ s?: string; erro?: string }> }) {
   const { s, erro: erroForm } = await searchParams;
   const filtro = s ?? "pendente";
@@ -53,6 +73,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   if (!ehAdmin) notFound();
 
   const { data: abertas } = await supabase.rpc("denuncias_abertas");
+  const { data: marcasPend } = await rpcLista<{ pago_em: string | null }>(supabase, "parceiros_admin", { p_status: "pendente" });
+  const marcasNovas = (marcasPend ?? []).filter((m) => m.pago_em).length;
   const abas = (
     <nav className="flex flex-wrap gap-2">
       {["pendente", "aprovado", "rejeitado", "suspenso"].map((x) => (
@@ -63,8 +85,99 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       </a>
       <a href="/admin?s=pagamentos" className={`chip ${filtro === "pagamentos" ? "chip-on" : "chip-off"}`}>pagamentos</a>
       <a href="/admin?s=oportunidades" className={`chip ${filtro === "oportunidades" ? "chip-on" : "chip-off"}`}>oportunidades</a>
+      <a href="/admin?s=marcas" className={`chip ${filtro.startsWith("marcas") ? "chip-on" : "chip-off"}`}>
+        marcas {!!marcasNovas && <span className="badge ml-2">{marcasNovas}</span>}
+      </a>
+      <a href="/admin?s=kits" className={`chip ${filtro === "kits" ? "chip-on" : "chip-off"}`}>mídia kits</a>
     </nav>
   );
+
+  if (filtro.startsWith("marcas")) {
+    const sub = (["pendente", "aprovado", "rejeitado", "suspenso"] as const).find((x) => filtro === `marcas-${x}`) ?? "pendente";
+    type Pa = { user_id: string; nome: string; instagram: string; tipo: TipoParceiro; whatsapp: string; sobre: string | null; status: string; criado_em: string; propostas: number; email: string | null; pago_em: string | null; pago_valor: number | null };
+    const { data: lista, error } = await rpcLista<Pa>(supabase, "parceiros_admin", { p_status: sub });
+    return (
+      <div className="wrap max-w-3xl space-y-6 py-8">
+        <h1 className="disp glow text-6xl">Admin</h1>
+        {abas}
+        <nav className="flex gap-4 text-sm font-bold">
+          {(["pendente", "aprovado", "rejeitado", "suspenso"] as const).map((x) => (
+            <a key={x} href={`/admin?s=marcas-${x}`} className={sub === x ? "underline" : "opacity-75"}>{x}</a>
+          ))}
+        </nav>
+        {error && <p className="glass p-4 text-sm font-bold">Erro: {error.message}. Já rodou o SQL 0007_marcas no Supabase?</p>}
+        {erroForm && <p className="glass p-4 text-sm font-bold">{erroForm}</p>}
+        {!error && !lista?.length && <p className="font-semibold">Nenhuma marca aqui.</p>}
+        {lista?.map((m) => (
+          <div key={m.user_id} className="glass space-y-2 p-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="disp text-3xl">{m.nome}</span>
+              <span className="stk stk-w text-xs">{TIPOS_PARCEIRO[m.tipo]?.nome ?? m.tipo}</span>
+              <span className={`stk text-xs ${m.pago_em ? "stk-v" : ""}`}>
+                {m.pago_em ? (Number(m.pago_valor) > 0 ? `pago R$ ${Number(m.pago_valor).toFixed(2).replace(".", ",")}` : "cortesia") : "não pagou"}
+              </span>
+            </div>
+            <div className="text-sm font-semibold">
+              <a href={`https://instagram.com/${m.instagram}`} target="_blank" rel="noopener noreferrer" className="underline">@{m.instagram}</a>
+              {" · "}<a href={`https://wa.me/55${m.whatsapp.replace(/^55/, "")}`} target="_blank" rel="noopener noreferrer" className="underline">WhatsApp {m.whatsapp}</a>
+              {m.email && <> · {m.email}</>} · {m.propostas} propostas · cadastro {dataHora(m.criado_em)}
+            </div>
+            {m.sobre && <p className="text-sm">{m.sobre}</p>}
+            <div className="flex flex-wrap gap-2">
+              {m.status !== "aprovado" && m.pago_em && (
+                <form action={mudarStatusParceiro}><input type="hidden" name="id" value={m.user_id} /><input type="hidden" name="status" value="aprovado" /><input type="hidden" name="volta" value={filtro} /><button className="chip chip-on">Aprovar</button></form>
+              )}
+              {m.status !== "aprovado" && !m.pago_em && (
+                <form action={mudarStatusParceiro}><input type="hidden" name="id" value={m.user_id} /><input type="hidden" name="status" value="aprovado" /><input type="hidden" name="cortesia" value="1" /><input type="hidden" name="volta" value={filtro} /><button className="chip chip-off">Aprovar sem cobrar</button></form>
+              )}
+              {m.status !== "rejeitado" && m.status !== "suspenso" && (
+                <form action={mudarStatusParceiro}><input type="hidden" name="id" value={m.user_id} /><input type="hidden" name="status" value="rejeitado" /><input type="hidden" name="volta" value={filtro} /><button className="chip chip-off">Recusar</button></form>
+              )}
+              {m.status !== "suspenso" && (
+                <form action={mudarStatusParceiro}><input type="hidden" name="id" value={m.user_id} /><input type="hidden" name="status" value="suspenso" /><input type="hidden" name="volta" value={filtro} /><button className="chip chip-off">Suspender</button></form>
+              )}
+              {m.status === "suspenso" && (
+                <form action={mudarStatusParceiro}><input type="hidden" name="id" value={m.user_id} /><input type="hidden" name="status" value="pendente" /><input type="hidden" name="volta" value={filtro} /><button className="chip chip-off">Reativar para análise</button></form>
+              )}
+            </div>
+          </div>
+        ))}
+        <p className="text-xs font-semibold">Se recusar alguém que já pagou, devolva pelo painel do Mercado Pago (o estorno é registrado aqui sozinho).</p>
+      </div>
+    );
+  }
+
+  if (filtro === "kits") {
+    type Kit = { user_id: string; nome: string; instagram: string; seguidores: number; seguidores_conferido: boolean; visivel: boolean; vip: boolean; atualizado_em: string };
+    const { data: kits, error } = await rpcLista<Kit>(supabase, "midia_kits_admin");
+    return (
+      <div className="wrap max-w-3xl space-y-6 py-8">
+        <h1 className="disp glow text-6xl">Admin</h1>
+        {abas}
+        <p className="text-sm font-semibold">Abra o Instagram, confira o número e marque como conferido. Se a pessoa mudar o número, volta a ficar sem conferir.</p>
+        {error && <p className="glass p-4 text-sm font-bold">Erro: {error.message}. Já rodou o SQL 0007_marcas no Supabase?</p>}
+        {!error && !kits?.length && <p className="font-semibold">Nenhum mídia kit ainda.</p>}
+        {kits?.map((k) => (
+          <div key={k.user_id} className="glass space-y-3 p-4 text-sm">
+            <div>
+              <div className="font-extrabold">{k.nome} <a href={`https://instagram.com/${k.instagram}`} target="_blank" rel="noopener noreferrer" className="underline">@{k.instagram}</a></div>
+              <div className="text-xs font-semibold">
+                {k.seguidores.toLocaleString("pt-BR")} seguidores informados · {k.vip ? "VIP ativo" : "VIP vencido (fora do catálogo)"}{!k.visivel && " · escondido pela pessoa"} · <a href={`/p/${k.instagram}#midia-kit`} className="underline">ver kit</a>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+            <span className={`stk ${k.seguidores_conferido ? "stk-v" : "stk-w"}`}>{k.seguidores_conferido ? "conferido" : "não conferido"}</span>
+            <form action={conferir}>
+              <input type="hidden" name="id" value={k.user_id} />
+              <input type="hidden" name="ok" value={k.seguidores_conferido ? "0" : "1"} />
+              <button className="chip chip-off">{k.seguidores_conferido ? "Desmarcar" : "Marcar conferido"}</button>
+            </form>
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   if (filtro === "oportunidades") {
     type Op = { id: string; titulo: string; marca: string; descricao: string; bairro: string | null; ativa: boolean; criado_em: string; candidatos: { nome: string; instagram: string; bairro: string }[] };

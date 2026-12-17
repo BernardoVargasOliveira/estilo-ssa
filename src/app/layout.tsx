@@ -18,6 +18,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     data: { user },
   } = await supabase.auth.getUser();
   const { data: avisos } = user ? await supabase.rpc("contador_social") : { data: 0 };
+  const { data: parceiros } = user ? await supabase.rpc("meu_parceiro") : { data: null };
+  const ehParceiro = !!(parceiros as unknown[] | null)?.length;
 
   return (
     <html lang="pt-BR" className={`${display.variable} ${corpo.variable}`}>
@@ -29,9 +31,13 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             </Link>
             <Link href="/votar" className="hover:underline">Votar</Link>
             <Link href="/ranking" className="hover:underline">Ranking</Link>
-            <Link href="/vip" className="text-sol hover:underline">VIP</Link>
+            {ehParceiro ? (
+              <Link href="/marcas" className="text-sol hover:underline">Catálogo</Link>
+            ) : (
+              <Link href="/vip" className="text-sol hover:underline">VIP</Link>
+            )}
             {user && (
-              <Link href="/conversas" className="flex items-center gap-1 hover:underline">
+              <Link href={ehParceiro ? "/propostas" : "/conversas"} className="flex items-center gap-1 hover:underline">
                 Papo
                 {!!avisos && <span className="badge">{avisos > 99 ? "99+" : avisos}</span>}
               </Link>
@@ -43,7 +49,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         </header>
         <main>{children}</main>
         <footer className="wrap pb-10 pt-6 text-center text-xs font-bold uppercase tracking-widest text-white/85">
-          Só participa quem se cadastra, 18+ · <Link href="/termos" className="underline">Termos</Link>
+          Só participa quem se cadastra, 18+ · <Link href="/marcas" className="underline">Para marcas e promoters</Link> · <Link href="/termos" className="underline">Termos</Link>
         </footer>
       </body>
     </html>

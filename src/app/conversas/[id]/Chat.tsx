@@ -15,6 +15,7 @@ export function Chat({
   iniciais,
   ativo,
   tinhaNaoLidas,
+  proposta = false,
 }: {
   conexaoId: string;
   eu: string;
@@ -22,7 +23,11 @@ export function Chat({
   iniciais: Mensagem[];
   ativo: boolean;
   tinhaNaoLidas: boolean;
+  proposta?: boolean; // conversa de proposta de marca (outra tabela e outras funções)
 }) {
+  const fonte = proposta
+    ? { tabela: "mensagens_propostas", campo: "proposta_id", enviar: "enviar_mensagem_proposta", lida: "marcar_proposta_lida", arg: "p_proposta" }
+    : { tabela: "mensagens", campo: "conexao_id", enviar: "enviar_mensagem", lida: "marcar_lida", arg: "p_conexao" };
   const router = useRouter();
   const [mensagens, setMensagens] = useState(iniciais);
   const [texto, setTexto] = useState("");
@@ -48,9 +53,9 @@ export function Chat({
     async function buscar() {
       if (document.hidden || parado) return;
       const { data, error } = await supabase.current
-        .from("mensagens")
+        .from(fonte.tabela)
         .select("*")
-        .eq("conexao_id", conexaoId)
+        .eq(fonte.campo, conexaoId)
         .gt("id", ultimo.current)
         .order("id")
         .returns<Mensagem[]>();
@@ -58,7 +63,7 @@ export function Chat({
       if (data.length) {
         ultimo.current = data.at(-1)!.id;
         setMensagens((m) => [...m, ...data.filter((n) => !m.some((x) => x.id === n.id))]);
-        if (data.some((n) => n.autor_id !== eu)) supabase.current.rpc("marcar_lida", { p_conexao: conexaoId }).then(() => {});
+        if (data.some((n) => n.autor_id !== eu)) supabase.current.rpc(fonte.lida, { [fonte.arg]: conexaoId }).then(() => {});
       }
     }
     const t = setInterval(buscar, INTERVALO);
@@ -68,7 +73,8 @@ export function Chat({
       clearInterval(t);
       document.removeEventListener("visibilitychange", buscar);
     };
-  }, [conexaoId, eu, fechada]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conexaoId, eu, fechada, proposta]);
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
@@ -76,7 +82,7 @@ export function Chat({
     if (!t || enviando) return;
     setEnviando(true);
     setErro(undefined);
-    const { data, error } = await supabase.current.rpc("enviar_mensagem", { p_conexao: conexaoId, p_texto: t });
+    const { data, error } = await supabase.current.rpc(fonte.enviar, { [fonte.arg]: conexaoId, p_texto: t });
     setEnviando(false);
     if (error) {
       setErro(error.message);
@@ -94,8 +100,10 @@ export function Chat({
       <div className="flex-1 space-y-2 overflow-y-auto p-4">
         {!mensagens.length && (
           <div className="py-10 text-center">
-            <p className="disp text-4xl">É match! ✦</p>
-            <p className="mt-2 text-sm font-semibold">Você e {nome} podem conversar. Que tal elogiar um look?</p>
+            <p className="disp text-4xl">{proposta ? "Proposta aceita! ✦" : "É match! ✦"}</p>
+            <p className="mt-2 text-sm font-semibold">
+              {proposta ? `Combine os detalhes do trabalho com ${nome} por aqui.` : `Você e ${nome} podem conversar. Que tal elogiar um look?`}
+            </p>
           </div>
         )}
         {mensagens.map((m) => {

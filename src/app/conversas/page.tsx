@@ -37,6 +37,9 @@ export default async function Conversas({ searchParams }: { searchParams: Promis
       : Promise.resolve({ data: null }),
   ]);
 
+  const { data: props } = await rpcLista<{ nao_lidas: number; ativa: boolean; status: string }>(supabase, "minhas_propostas");
+  const propostasNovas = (props ?? []).reduce((t, x) => t + (x.ativa || x.status === "pendente" ? x.nao_lidas : 0), 0);
+
   const contagem: Partial<Record<Aba, number>> = {
     conversas: conversas.reduce((s, c) => s + (c.outro_ativo ? c.nao_lidas : 0), 0),
     pedidos: recebidos.length,
@@ -47,6 +50,14 @@ export default async function Conversas({ searchParams }: { searchParams: Promis
       <h1 className="disp glow text-7xl">Papo</h1>
 
       {error && <p className="glass p-4 text-sm font-bold">Erro ao carregar: {error.message}</p>}
+
+      {!!props?.length && (
+        <Link href="/propostas" className="glass rk flex items-center gap-3 p-4">
+          <span className="disp flex-1 text-3xl">Propostas de marcas</span>
+          {propostasNovas > 0 && <span className="badge">{propostasNovas}</span>}
+          <span className="font-extrabold">→</span>
+        </Link>
+      )}
 
       {perfil?.status !== "aprovado" && (
         <p className="glass p-4 text-sm font-semibold">

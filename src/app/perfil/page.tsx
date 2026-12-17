@@ -10,6 +10,8 @@ import { apagarFoto, apagarPerfil, mudarPedidos } from "./actions";
 import { Avatar } from "@/components/Avatar";
 import { rpcLista } from "@/lib/dados";
 import { meuVip, PLANOS, validadeVip } from "@/lib/vip";
+import type { MidiaKit } from "@/lib/marcas";
+import { MidiaKitForm } from "./MidiaKit";
 
 type Curtiu = { nome: string; instagram: string; capa: string | null; curtidas: number; ultima_em: string };
 
@@ -21,7 +23,8 @@ const AVISO: Record<Perfil["status"], string> = {
   suspenso: "Seu perfil está suspenso.",
 };
 
-export default async function MeuPerfil() {
+export default async function MeuPerfil({ searchParams }: { searchParams: Promise<{ kit?: string; erro?: string }> }) {
+  const { kit: kitSalvo, erro } = await searchParams;
   const supabase = await createClient();
   const {
     data: { user },
@@ -36,6 +39,7 @@ export default async function MeuPerfil() {
   const vip = await meuVip(supabase, true);
   const { data: totalCurtiu } = perfil ? await supabase.rpc("total_quem_me_curtiu") : { data: 0 };
   const { data: quemCurtiu } = perfil && vip.ativo ? await rpcLista<Curtiu>(supabase, "quem_me_curtiu") : { data: null };
+  const { data: kits } = perfil && vip.ativo ? await rpcLista<MidiaKit>(supabase, "meu_midia_kit") : { data: null };
 
   return (
     <div className="wrap max-w-3xl space-y-8 py-8">
@@ -117,6 +121,10 @@ export default async function MeuPerfil() {
           </form>
           <Link href="/conversas" className="pill pill-sm po">Abrir Papo</Link>
         </div>
+      )}
+
+      {perfil && (
+        <MidiaKitForm kit={kits?.[0] ?? null} vip={vip.ativo} aprovado={perfil.status === "aprovado"} salvo={kitSalvo === "ok"} erro={erro} />
       )}
 
       <FormPerfil key={perfil ? `${perfil.nome}|${perfil.instagram}|${perfil.categoria}|${perfil.bairro}|${perfil.bio}` : "novo"} perfil={perfil} />

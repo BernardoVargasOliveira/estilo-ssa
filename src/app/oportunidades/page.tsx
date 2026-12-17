@@ -4,7 +4,7 @@ import { meuVip } from "@/lib/vip";
 import { SoVip } from "@/components/SoVip";
 import { candidatar } from "./actions";
 
-type Oportunidade = { id: string; titulo: string; marca: string; descricao: string; bairro: string | null; criado_em: string; me_candidatei: boolean };
+type Oportunidade = { id: string; titulo: string; marca: string; descricao: string; bairro: string | null; criado_em: string; me_candidatei: boolean; marca_instagram?: string | null };
 
 export default async function Oportunidades({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {
   const { erro } = await searchParams;
@@ -30,7 +30,7 @@ export default async function Oportunidades({ searchParams }: { searchParams: Pr
     <div className="wrap max-w-3xl space-y-6 py-8">
       <div className="text-center">
         <h1 className="disp glow text-5xl sm:text-7xl">Oportu<span className="text-sol">nidades</span></h1>
-        <p className="mt-2 font-semibold">Marcas e promoters procurando perfis. Candidate-se e a gente passa seu perfil para quem anunciou.</p>
+        <p className="mt-2 font-semibold">Marcas e promoters procurando perfis. Candidate-se e quem anunciou vê seu perfil e seu mídia kit.</p>
       </div>
       {erro && <p className="glass p-4 text-center font-bold">{erro}</p>}
       {!lista.length && <p className="glass p-5 text-center font-semibold">Nenhuma oportunidade aberta agora. Novas aparecem aqui.</p>}
@@ -38,6 +38,9 @@ export default async function Oportunidades({ searchParams }: { searchParams: Pr
         <div key={o.id} className="glass space-y-2 p-5">
           <div className="flex flex-wrap items-center gap-2">
             <span className="stk text-xs">{o.marca}</span>
+            {o.marca_instagram && (
+              <a href={`https://instagram.com/${o.marca_instagram}`} target="_blank" rel="noopener noreferrer" className="stk stk-v text-xs">@{o.marca_instagram} · verificada</a>
+            )}
             {o.bairro && <span className="stk stk-w text-xs">{o.bairro}</span>}
           </div>
           <h2 className="disp text-4xl">{o.titulo}</h2>
