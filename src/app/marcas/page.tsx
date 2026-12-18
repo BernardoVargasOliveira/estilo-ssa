@@ -5,7 +5,7 @@ import { urlFoto } from "@/lib/fotos";
 import { BAIRROS } from "@/lib/constantes";
 import { conferirPendentes } from "@/lib/pagamentos";
 import { FotoCard } from "@/components/FotoCard";
-import { meuParceiro, NICHOS, PRECOS, reais, seguidoresBR, TIPOS_PARCEIRO, type ItemCatalogo, type Parceiro } from "@/lib/marcas";
+import { meuParceiro, meuPlano, PLANOS_PARCEIRO, NICHOS, PRECOS, reais, seguidoresBR, TIPOS_PARCEIRO, type ItemCatalogo, type Parceiro } from "@/lib/marcas";
 import { cadastrarParceiro, pagarCadastro } from "./actions";
 
 export const metadata = { title: "Para marcas e promoters · Estilo SSA" };
@@ -139,7 +139,10 @@ export default async function Marcas({ searchParams }: { searchParams: Promise<B
     p_so_disponivel: q.todos !== "1",
     p_ordem: q.ordem === "seguidores" || q.ordem === "preco" ? q.ordem : "ranking",
   };
-  const { data, error } = await rpcLista<ItemCatalogo>(supabase, "catalogo_marcas", filtros);
+  const [{ data, error }, uso] = await Promise.all([
+    rpcLista<ItemCatalogo>(supabase, "catalogo_marcas", filtros),
+    meuPlano(supabase),
+  ]);
   const lista = data ?? [];
   const sel = "inp !w-auto !py-2 text-sm";
 
@@ -155,6 +158,17 @@ export default async function Marcas({ searchParams }: { searchParams: Promise<B
           <Link href="/marcas/oportunidades" className="pill pill-sm po">Minhas oportunidades</Link>
         </div>
       </div>
+      {uso && (
+        <Link href="/marcas/planos" className="glass rk flex flex-wrap items-center gap-3 p-4 text-sm font-bold">
+          <span className="stk text-xs">{PLANOS_PARCEIRO[uso.plano].nome}</span>
+          <span className="flex-1">
+            {uso.limite_propostas != null
+              ? `${uso.propostas_mes} de ${uso.limite_propostas} propostas usadas neste mês`
+              : "Propostas sem limite"} · {uso.vagas_abertas} de {uso.limite_vagas} vagas abertas
+          </span>
+          <span className="underline">{uso.plano === "basico" ? "Ver planos Pro →" : "Meu plano →"}</span>
+        </Link>
+      )}
       {avisos}
       {error && <p className="glass p-4 text-sm font-bold">Erro: {error.message}</p>}
 

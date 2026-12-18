@@ -9,6 +9,7 @@ import { urlFoto } from "@/lib/fotos";
 import type { Perfil } from "@/lib/tipos";
 import { meuVip, TOP_GRATIS } from "@/lib/vip";
 import { meuParceiro } from "@/lib/marcas";
+import { rpcLista } from "@/lib/dados";
 
 export default async function Ranking({ searchParams }: { searchParams: Promise<{ c?: string; b?: string }> }) {
   const { c: cRaw, b: bRaw } = await searchParams;
@@ -38,6 +39,9 @@ export default async function Ranking({ searchParams }: { searchParams: Promise<
   const capa = await capas(supabase, perfis.map((p) => p.id));
   const foto = (p: Perfil) => (capa.get(p.id) ? urlFoto(capa.get(p.id)!) : undefined);
   const podio = perfis.slice(0, 3);
+  // Marcas do plano Destaque: "oferecido por" no topo do ranking
+  const { data: destaques } = await rpcLista<{ nome: string; instagram: string; plano: string }>(supabase, "parceiros_destaque");
+  const patrocinio = (destaques ?? []).filter((d) => d.plano === "marca_destaque").slice(0, 3);
   const resto = perfis.slice(3);
 
   return (
@@ -48,6 +52,17 @@ export default async function Ranking({ searchParams }: { searchParams: Promise<
         </h1>
         <p className="mt-2 text-xs font-bold uppercase tracking-[.25em]">{b ?? "Salvador toda"} · temporada de verão</p>
       </div>
+      {!!patrocinio.length && (
+        <p className="text-center text-xs font-bold uppercase tracking-widest">
+          oferecido por{" "}
+          {patrocinio.map((d, i) => (
+            <span key={d.instagram}>
+              {i > 0 && " · "}
+              <a href={`https://instagram.com/${d.instagram}`} target="_blank" rel="noopener noreferrer" className="stk text-xs normal-case tracking-normal">{d.nome}</a>
+            </span>
+          ))}
+        </p>
+      )}
       <Filtros base="/ranking" c={c} b={b} bairroBloqueado={!vip.ativo} />
       {!vip.ativo && bRaw && (
         <p className="glass p-3 text-center text-sm font-bold">O ranking por bairro é do VIP. Mostrando Salvador toda.</p>

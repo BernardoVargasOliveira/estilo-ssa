@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { meuParceiro, TIPOS_PARCEIRO } from "@/lib/marcas";
+import { meuParceiro, meuPlano, PLANOS_PARCEIRO, TIPOS_PARCEIRO } from "@/lib/marcas";
 
 export const metadata = { title: "Minha conta de parceiro · Estilo SSA" };
 
@@ -23,6 +23,7 @@ export default async function ContaParceiro() {
   if (!parceiro) redirect("/marcas");
 
   const t = TIPOS_PARCEIRO[parceiro.tipo];
+  const uso = parceiro.status === "aprovado" ? await meuPlano(supabase) : null;
   const [rotulo, explica] = STATUS[parceiro.status] ?? [parceiro.status, ""];
   const pago = parceiro.pago_em
     ? `Pago em ${new Date(parceiro.pago_em).toLocaleDateString("pt-BR", { timeZone: "America/Bahia" })}${parceiro.pago_valor ? ` · ${Number(parceiro.pago_valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}` : ""}`
@@ -67,6 +68,21 @@ export default async function ContaParceiro() {
           <Link href="/marcas?editar=1" className="pill pill-sm pw">Editar dados</Link>
         )}
       </div>
+
+      {uso && (
+        <Link href="/marcas/planos" className="glass flex flex-wrap items-center gap-3 p-5">
+          <div className="min-w-0 flex-1">
+            <p className="lbl">Plano</p>
+            <p className="disp text-3xl">{PLANOS_PARCEIRO[uso.plano].nome}</p>
+            <p className="text-xs font-semibold">
+              {uso.plano !== "basico" && uso.plano_ate
+                ? `Vale até ${new Date(uso.plano_ate).toLocaleDateString("pt-BR", { timeZone: "America/Bahia" })}`
+                : `${uso.propostas_mes} de ${uso.limite_propostas} propostas neste mês`}
+            </p>
+          </div>
+          <span className="pill pill-sm pw">{uso.plano === "basico" ? "Ver planos Pro" : "Ver plano"}</span>
+        </Link>
+      )}
 
       {parceiro.status === "aprovado" && (
         <div className="grid gap-3 sm:grid-cols-3">

@@ -21,6 +21,8 @@ export default async function Propostas() {
   const { data, error } = await rpcLista<Proposta>(supabase, "minhas_propostas");
   const lista = data ?? [];
   const recebidas = lista.filter((p) => p.lado === "recebida");
+  const { data: destaques } = recebidas.length ? await rpcLista<{ user_id: string; plano: string }>(supabase, "parceiros_destaque") : { data: [] };
+  const comSelo = new Set((destaques ?? []).filter((d) => d.plano !== "promoter_pro").map((d) => d.user_id));
   const enviadas = lista.filter((p) => p.lado === "enviada");
 
   const linha = (p: Proposta) => (
@@ -31,6 +33,7 @@ export default async function Propostas() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="truncate font-extrabold">{p.outro_nome}</span>
             {p.outro_tipo && <span className="stk stk-w text-[10px]">{TIPOS_PARCEIRO[p.outro_tipo].nome}</span>}
+            {comSelo.has(p.outro_id) && <span className="stk stk-v text-[10px]">Marca parceira</span>}
           </div>
           <div className="truncate text-sm font-semibold">{p.titulo}{p.valor != null && ` · ${reais(p.valor)}`}</div>
           <div className="truncate text-xs opacity-85">{p.ultima_texto ?? STATUS[p.status]}</div>
