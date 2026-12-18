@@ -10,6 +10,7 @@ export type Perfil = {
   vitorias: number;
   derrotas: number;
   aceita_pedidos?: boolean;
+  popularidade?: number;
 };
 
 export type Foto = { id: string; profile_id: string; caminho: string };

@@ -64,6 +64,7 @@ export default async function PaginaPerfil({ params }: Props) {
     rpcLista<{ foto_id: string; total: number; curti: boolean }>(supabase, "curtidas_perfil", { p_profile: perfil.id }),
     rpcLista<Social>(supabase, "social_perfil", { p_profile: perfil.id }),
   ]);
+  const { data: ehVip } = await supabase.rpc("eh_vip", { p_user: perfil.id });
   const curtidasPor = new Map((curtidas ?? []).map((c) => [c.foto_id, c]));
   const social: Social = socialRows?.[0] ?? { seguidores: 0, sigo: false, conexao: null, conexao_id: null, eu_aprovado: false };
   const coracao = (fotoId: string) => {
@@ -93,6 +94,7 @@ export default async function PaginaPerfil({ params }: Props) {
         </div>
         <div className="text-center md:text-left">
           <p className="stk text-sm">{perfil.bairro} · {rotulo}</p>
+          {ehVip === true && <span className="stk stk-v ml-2 text-sm">VIP</span>}
           <h1 className="disp glow mt-3 text-7xl sm:text-9xl">{perfil.nome}</h1>
           {perfil.bio && <p className="mt-2 text-lg font-semibold">{perfil.bio}</p>}
           <div className="mt-6 grid grid-cols-3 gap-3">
@@ -107,6 +109,9 @@ export default async function PaginaPerfil({ params }: Props) {
               </div>
             ))}
           </div>
+          {!!perfil.popularidade && (
+            <p className="mt-3 text-sm font-extrabold">♥ {perfil.popularidade} de popularidade <span className="font-semibold opacity-85">(todos os votos recebidos)</span></p>
+          )}
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <Link href={`/votar?foco=${perfil.id}`} className="pill pw flex-1">Votar em {perfil.nome} →</Link>
             <a href={`https://instagram.com/${perfil.instagram}`} target="_blank" rel="noopener noreferrer" className="pill po flex-1">
