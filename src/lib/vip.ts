@@ -16,7 +16,7 @@ export function planoPeloValor(valor: number) {
 
 // Quantos perfis do ranking quem não é VIP vê
 export const TOP_GRATIS = 3;
-// Votos por dia no plano grátis (também é quantos votos de cada pessoa contam para o ranking oficial)
+// Votos por dia no plano grátis
 export const VOTOS_GRATIS = 30;
 
 export async function meuVip(supabase: SupabaseClient, logado: boolean) {

@@ -150,8 +150,7 @@ export default async function Vip({ searchParams }: Props) {
       </div>
 
       <p className="text-center text-xs font-semibold">
-        Participar do ranking é grátis. Para ser justo com todo mundo, só os {VOTOS_GRATIS} primeiros votos do dia de cada pessoa
-        contam para o ranking oficial e para os prêmios; os votos extras do VIP contam na popularidade do perfil.
+        Participar do ranking é grátis. No plano grátis são {VOTOS_GRATIS} votos por dia; no VIP, sem limite.
         Dúvidas sobre pagamento ou estorno: fale com a gente pelo Instagram. <Link href="/termos" className="underline">Termos</Link>
       </p>
     </div>
