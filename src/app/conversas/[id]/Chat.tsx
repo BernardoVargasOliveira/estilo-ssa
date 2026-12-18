@@ -16,6 +16,7 @@ export function Chat({
   ativo,
   tinhaNaoLidas,
   proposta = false,
+  podeEnviar = true,
 }: {
   conexaoId: string;
   eu: string;
@@ -24,6 +25,7 @@ export function Chat({
   ativo: boolean;
   tinhaNaoLidas: boolean;
   proposta?: boolean; // conversa de proposta de marca (outra tabela e outras funções)
+  podeEnviar?: boolean; // no grátis dá para ler, mas mandar mensagem é do VIP
 }) {
   const fonte = proposta
     ? { tabela: "mensagens_propostas", campo: "proposta_id", enviar: "enviar_mensagem_proposta", lida: "marcar_proposta_lida", arg: "p_proposta" }
@@ -124,6 +126,8 @@ export function Chat({
 
       {fechada ? (
         <p className="border-t border-white/40 p-4 text-center text-sm font-bold">Esta conversa está fechada.</p>
+      ) : !podeEnviar ? (
+        <a href="/vip" className="block border-t border-white/40 p-4 text-center text-sm font-bold underline">Para responder, vire VIP →</a>
       ) : (
         <form onSubmit={enviar} className="flex gap-2 border-t border-white/40 p-3">
           <input

@@ -6,6 +6,7 @@ import { urlFoto } from "@/lib/fotos";
 import { Avatar } from "@/components/Avatar";
 import { quando, type Conversa } from "@/lib/social";
 import { BotoesPedido, BotaoDesbloquear } from "./Botoes";
+import { meuVip } from "@/lib/vip";
 
 const ABAS = { conversas: "Conversas", pedidos: "Pedidos", seguindo: "Seguindo", bloqueados: "Bloqueados" } as const;
 type Aba = keyof typeof ABAS;
@@ -20,7 +21,7 @@ export default async function Conversas({ searchParams }: { searchParams: Promis
   } = await supabase.auth.getUser();
   if (!user) redirect("/entrar?volta=/conversas");
 
-  const { data: lista, error } = await rpcLista<Conversa>(supabase, "minhas_conversas");
+  const [{ data: lista, error }, vip] = await Promise.all([rpcLista<Conversa>(supabase, "minhas_conversas"), meuVip(supabase, true)]);
   const todas = lista ?? [];
   const conversas = todas.filter((c) => c.tipo === "conversa");
   const recebidos = todas.filter((c) => c.tipo === "recebido");
@@ -50,6 +51,13 @@ export default async function Conversas({ searchParams }: { searchParams: Promis
       <h1 className="disp glow text-7xl">Papo</h1>
 
       {error && <p className="glass p-4 text-sm font-bold">Erro ao carregar: {error.message}</p>}
+
+      {!vip.ativo && (
+        <Link href="/vip" className="glass block p-4 text-sm font-semibold">
+          <span className="stk stk-v mr-2">Só VIP</span>
+          No grátis você vê quem te chamou, mas pedir conversa, aceitar e mandar mensagens é do VIP. <span className="underline">Ver o VIP →</span>
+        </Link>
+      )}
 
       {!!props?.length && (
         <Link href="/propostas" className="glass rk flex items-center gap-3 p-4">
@@ -118,7 +126,7 @@ export default async function Conversas({ searchParams }: { searchParams: Promis
                     <div className="text-xs font-semibold">@{c.instagram} · ver perfil</div>
                   </div>
                 </Link>
-                <BotoesPedido conexaoId={c.id} />
+                <BotoesPedido conexaoId={c.id} vip={vip.ativo} />
               </div>
             ))}
           </div>

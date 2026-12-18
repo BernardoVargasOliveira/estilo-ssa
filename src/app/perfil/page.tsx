@@ -10,7 +10,7 @@ import { apagarFoto, apagarPerfil, mudarPedidos } from "./actions";
 import { Avatar } from "@/components/Avatar";
 import { rpcLista } from "@/lib/dados";
 import { meuVip, PLANOS, validadeVip } from "@/lib/vip";
-import type { MidiaKit } from "@/lib/marcas";
+import { meuParceiro, type MidiaKit } from "@/lib/marcas";
 import { MidiaKitForm } from "./MidiaKit";
 
 type Curtiu = { nome: string; instagram: string; capa: string | null; curtidas: number; ultima_em: string };
@@ -32,6 +32,8 @@ export default async function MeuPerfil({ searchParams }: { searchParams: Promis
   if (!user) redirect("/entrar?volta=/perfil");
 
   const { data: perfil } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle<Perfil>();
+  // Marca ou promoter sem perfil de membro: a aba "Eu" é a conta de parceiro
+  if (!perfil && (await meuParceiro(supabase))) redirect("/marcas/conta");
   const { data: fotos } = perfil
     ? await supabase.from("fotos").select("*").eq("profile_id", user.id).order("criado_em").returns<Foto[]>()
     : { data: [] as Foto[] };
@@ -58,7 +60,7 @@ export default async function MeuPerfil({ searchParams }: { searchParams: Promis
           {vip.ativo ? (
             <p className="text-sm font-semibold"><span className="stk stk-v mr-2">VIP</span> {validadeVip(vip)} · <Link href="/sugestoes" className="underline">perfis para você</Link> · <Link href="/oportunidades" className="underline">oportunidades</Link></p>
           ) : (
-            <p className="text-sm font-semibold">Grátis. Com o VIP ({PLANOS.mensal.texto} por 30 dias ou {PLANOS.vitalicio.texto} vitalício) você vê o ranking inteiro, quem está perto e quem curtiu você.</p>
+            <p className="text-sm font-semibold">Grátis. Com o VIP ({PLANOS.mensal.texto} por 30 dias ou {PLANOS.vitalicio.texto} vitalício) você vê o ranking inteiro, conversa no chat, abre o perfil de quem está perto e vê quem curtiu você.</p>
           )}
         </div>
         <Link href="/vip" className="pill pill-sm pw">{vip.vitalicio ? "VIP" : vip.ativo ? "Somar dias" : "Ser VIP"}</Link>
@@ -107,12 +109,14 @@ export default async function MeuPerfil({ searchParams }: { searchParams: Promis
 
       {perfil?.status === "aprovado" && (
         <div className="glass flex flex-wrap items-center gap-3 p-5">
-          <div className="min-w-0 flex-1">
+          <div className="w-full sm:w-auto sm:min-w-0 sm:flex-1">
             <p className="lbl">Pedidos de conversa</p>
             <p className="text-sm font-semibold">
               {perfil.aceita_pedidos === false
                 ? "Desligado: ninguém pode te pedir para conversar."
-                : "Ligado: quem tem perfil aprovado pode te pedir. O chat só abre se você aceitar."}
+                : vip.ativo
+                  ? "Ligado: quem tem VIP pode te pedir. O chat só abre se você aceitar."
+                  : "Ligado: você recebe pedidos, mas para aceitar e conversar precisa do VIP."}
             </p>
           </div>
           <form action={mudarPedidos}>

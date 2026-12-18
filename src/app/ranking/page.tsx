@@ -8,6 +8,7 @@ import { capas } from "@/lib/dados";
 import { urlFoto } from "@/lib/fotos";
 import type { Perfil } from "@/lib/tipos";
 import { meuVip, TOP_GRATIS } from "@/lib/vip";
+import { meuParceiro } from "@/lib/marcas";
 
 export default async function Ranking({ searchParams }: { searchParams: Promise<{ c?: string; b?: string }> }) {
   const { c: cRaw, b: bRaw } = await searchParams;
@@ -16,8 +17,10 @@ export default async function Ranking({ searchParams }: { searchParams: Promise<
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const vip = await meuVip(supabase, !!user);
-  // Sem VIP: top 10 e sem filtro de bairro
+  const [vipAtual, parceiro] = await Promise.all([meuVip(supabase, !!user), user ? meuParceiro(supabase) : null]);
+  // Marca ou promoter aprovado vê o ranking completo, como o VIP
+  const vip = { ...vipAtual, ativo: vipAtual.ativo || parceiro?.status === "aprovado" };
+  // Sem VIP: top 5 e sem filtro de bairro
   const b = vip.ativo ? bRaw : undefined;
 
   let q = supabase
@@ -77,7 +80,7 @@ export default async function Ranking({ searchParams }: { searchParams: Promise<
             {escondidos > 0 ? <>Mais {escondidos} {escondidos === 1 ? "perfil" : "perfis"} no ranking</> : <>Ranking completo e por bairro</>}
           </p>
           <p className="mt-2 text-sm font-semibold">
-            Com o VIP você vê do {TOP_GRATIS + 1}º lugar em diante, filtra por bairro, vota sem limite e vê quem está perto.
+            Com o VIP você vê do {TOP_GRATIS + 1}º lugar em diante, filtra por bairro, vota sem limite e conversa no chat.
           </p>
           <Link href="/vip" className="pill pw mt-4">Ver o VIP →</Link>
         </div>

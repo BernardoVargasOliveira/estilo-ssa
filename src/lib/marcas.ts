@@ -38,6 +38,7 @@ export type Parceiro = {
   sobre: string | null;
   status: "pendente" | "aprovado" | "rejeitado" | "suspenso";
   pago_em: string | null;
+  pago_valor?: number | string | null;
 };
 
 export type MidiaKit = {
