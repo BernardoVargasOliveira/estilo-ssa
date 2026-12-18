@@ -8,7 +8,7 @@ import { rpcLista } from "@/lib/dados";
 import { urlFoto } from "@/lib/fotos";
 import type { Foto, Perfil } from "@/lib/tipos";
 import { MOTIVOS, type Motivo } from "@/lib/social";
-import { TIPOS_PARCEIRO, type TipoParceiro } from "@/lib/marcas";
+import { PLANOS_PARCEIRO, TIPOS_PARCEIRO, type PlanoParceiro, type TipoParceiro } from "@/lib/marcas";
 
 type Denuncia = {
   id: number;
@@ -94,7 +94,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
 
   if (filtro.startsWith("marcas")) {
     const sub = (["pendente", "aprovado", "rejeitado", "suspenso"] as const).find((x) => filtro === `marcas-${x}`) ?? "pendente";
-    type Pa = { user_id: string; nome: string; instagram: string; tipo: TipoParceiro; whatsapp: string; sobre: string | null; status: string; criado_em: string; propostas: number; email: string | null; pago_em: string | null; pago_valor: number | null };
+    type Pa = { user_id: string; nome: string; instagram: string; tipo: TipoParceiro; whatsapp: string; sobre: string | null; status: string; criado_em: string; propostas: number; email: string | null; pago_em: string | null; pago_valor: number | null; plano: PlanoParceiro; plano_ate: string | null };
     const { data: lista, error } = await rpcLista<Pa>(supabase, "parceiros_admin", { p_status: sub });
     return (
       <div className="wrap max-w-3xl space-y-6 py-8">
@@ -116,6 +116,11 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
               <span className={`stk text-xs ${m.pago_em ? "stk-v" : ""}`}>
                 {m.pago_em ? (Number(m.pago_valor) > 0 ? `pago R$ ${Number(m.pago_valor).toFixed(2).replace(".", ",")}` : "cortesia") : "não pagou"}
               </span>
+              {m.plano && m.plano !== "basico" && (
+                <span className="stk stk-v text-xs">
+                  {PLANOS_PARCEIRO[m.plano].nome}{m.plano_ate && ` até ${new Date(m.plano_ate).toLocaleDateString("pt-BR", { timeZone: "America/Bahia" })}`}
+                </span>
+              )}
             </div>
             <div className="text-sm font-semibold">
               <a href={`https://instagram.com/${m.instagram}`} target="_blank" rel="noopener noreferrer" className="underline">@{m.instagram}</a>

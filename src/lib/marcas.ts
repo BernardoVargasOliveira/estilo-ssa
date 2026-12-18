@@ -8,6 +8,29 @@ export const TIPOS_PARCEIRO = {
 } as const;
 export type TipoParceiro = keyof typeof TIPOS_PARCEIRO;
 
+// Planos mensais dos parceiros (cada pagamento soma 30 dias)
+export const PLANOS_PARCEIRO = {
+  basico: { nome: "Básico", preco: 0, texto: "Incluído no cadastro", para: ["marca", "agencia", "promoter", "evento"], beneficios: ["Catálogo de perfis VIP", "10 propostas por mês", "2 vagas abertas"] },
+  promoter_pro: { nome: "Promoter Pro", preco: 29.9, texto: "R$ 29,90/mês", para: ["promoter", "evento"], beneficios: ["Propostas sem limite", "5 vagas abertas", "Suas vagas em destaque"] },
+  marca_pro: { nome: "Marca Pro", preco: 79.9, texto: "R$ 79,90/mês", para: ["marca", "agencia"], beneficios: ["Propostas sem limite", "10 vagas abertas", "Suas vagas no topo", "Selo “Marca parceira”"] },
+  marca_destaque: { nome: "Marca Destaque", preco: 199.9, texto: "R$ 199,90/mês", para: ["marca", "agencia"], beneficios: ["Tudo do Marca Pro", "Sua marca no ranking: “oferecido por”"] },
+} as const;
+export type PlanoParceiro = keyof typeof PLANOS_PARCEIRO;
+
+export type UsoPlano = {
+  plano: PlanoParceiro;
+  plano_ate: string | null;
+  propostas_mes: number;
+  limite_propostas: number | null;
+  vagas_abertas: number;
+  limite_vagas: number;
+};
+
+export async function meuPlano(supabase: import("@supabase/supabase-js").SupabaseClient) {
+  const { data } = await supabase.rpc("meu_plano_parceiro");
+  return ((data as UsoPlano[] | null) ?? [])[0] ?? null;
+}
+
 export const NICHOS = {
   moda: "Moda",
   beleza: "Beleza",

@@ -1,7 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buscarCobranca, clienteExistente, criarCliente, criarCobranca, statusInterno } from "@/lib/asaas";
 import { PLANOS, planoPeloValor, type ChavePlano } from "@/lib/vip";
-import { TIPOS_PARCEIRO, type TipoParceiro } from "@/lib/marcas";
+import { PLANOS_PARCEIRO, TIPOS_PARCEIRO, type PlanoParceiro, type TipoParceiro } from "@/lib/marcas";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -42,6 +42,35 @@ export async function criarCobrancaParceiro(user: { id: string; email?: string }
   });
   await registrarParceiro(c.id, user.id, c.value, c.billingType, "pending");
   return c.invoiceUrl;
+}
+
+// Plano mensal de marca ou promoter (soma 30 dias a cada pagamento)
+export async function criarCobrancaPlano(user: { id: string; email?: string }, nome: string, cpf: string | undefined, site: string, plano: Exclude<PlanoParceiro, "basico">) {
+  const p = PLANOS_PARCEIRO[plano];
+  const cliente = await garantirCliente(user, nome, cpf);
+  const c = await criarCobranca({
+    cliente,
+    valor: p.preco,
+    descricao: `Estilo SSA ${p.nome} (30 dias)`,
+    referencia: `plano:${plano}:${user.id}`,
+    volta: `${site}/marcas/planos?voltou=1`,
+  });
+  await registrarPlano(c.id, user.id, c.value, c.billingType, "pending", plano);
+  return c.invoiceUrl;
+}
+
+async function registrarPlano(id: string, user: string, valor: number, metodo: string | null, status: string, plano: string) {
+  const admin = createAdminClient();
+  const { data, error } = await admin.rpc("registrar_pagamento_plano", {
+    p_pagamento: id,
+    p_user: user,
+    p_valor: valor,
+    p_metodo: metodo,
+    p_status: status,
+    p_plano: plano,
+  });
+  if (error) throw new Error(error.message);
+  return data as string | null;
 }
 
 async function registrarParceiro(id: string, user: string, valor: number, metodo: string | null, status: string) {
@@ -92,6 +121,13 @@ export async function confirmarPagamento(id: string) {
     if (!UUID.test(user)) return { ok: false, motivo: "cobrança inválida" } as const;
     await registrarParceiro(c.id, user, c.value, c.billingType, status);
     return { ok: true, tipo: "parceiro", status, user, ate: null } as const;
+  }
+
+  if (ref.startsWith("plano:")) {
+    const [, plano, user] = ref.split(":");
+    if (!UUID.test(user ?? "") || !(plano in PLANOS_PARCEIRO) || plano === "basico") return { ok: false, motivo: "cobrança inválida" } as const;
+    const ate = await registrarPlano(c.id, user, c.value, c.billingType, status, plano);
+    return { ok: true, tipo: "plano", status, user, ate } as const;
   }
 
   return { ok: false, motivo: "referência desconhecida" } as const;

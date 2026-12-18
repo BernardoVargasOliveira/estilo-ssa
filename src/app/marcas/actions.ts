@@ -4,9 +4,9 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { criarCobrancaParceiro } from "@/lib/pagamentos";
+import { criarCobrancaParceiro, criarCobrancaPlano } from "@/lib/pagamentos";
 import { cpfValido, ErroAsaas } from "@/lib/asaas";
-import { cnpjValido, lerValor, meuParceiro, type TipoParceiro } from "@/lib/marcas";
+import { cnpjValido, lerValor, meuParceiro, PLANOS_PARCEIRO, type PlanoParceiro, type TipoParceiro } from "@/lib/marcas";
 
 async function usuario(volta: string) {
   const supabase = await createClient();
@@ -57,6 +57,34 @@ export async function pagarCadastro(formData: FormData) {
     if (e instanceof ErroAsaas && e.status === 400 && /cpf|cnpj/i.test(e.message)) erroEm("/marcas", erroDoc);
     console.error("cobrança parceiro", e);
     erroEm("/marcas", "Não foi possível abrir o pagamento agora. Tente de novo em instantes.");
+  }
+  redirect(destino);
+}
+
+export async function assinarPlano(formData: FormData) {
+  const { supabase, user } = await usuario("/marcas/planos");
+  const parceiro = await meuParceiro(supabase);
+  if (parceiro?.status !== "aprovado") redirect("/marcas");
+  const plano = String(formData.get("plano")) as PlanoParceiro;
+  if (!(plano in PLANOS_PARCEIRO) || plano === "basico" || !(PLANOS_PARCEIRO[plano].para as readonly string[]).includes(parceiro.tipo)) {
+    erroEm("/marcas/planos", "Este plano não é para o seu tipo de conta.");
+  }
+
+  const doc = String(formData.get("cpf") ?? "").trim() || undefined;
+  const erroDoc = "Confira o CPF ou CNPJ: o Asaas precisa de um documento válido na primeira cobrança.";
+  if (doc && !cpfValido(doc) && !cnpjValido(doc)) erroEm("/marcas/planos", erroDoc);
+
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  const site = host ? `${host.startsWith("localhost") ? "http" : "https"}://${host}` : process.env.NEXT_PUBLIC_SITE_URL!;
+  let destino: string;
+  try {
+    destino = await criarCobrancaPlano(user, parceiro.nome, doc, site, plano as Exclude<PlanoParceiro, "basico">);
+  } catch (e) {
+    if (e instanceof Error && e.message === "CPF_NECESSARIO") erroEm("/marcas/planos", erroDoc);
+    if (e instanceof ErroAsaas && e.status === 400 && /cpf|cnpj/i.test(e.message)) erroEm("/marcas/planos", erroDoc);
+    console.error("cobrança plano", e);
+    erroEm("/marcas/planos", "Não foi possível abrir o pagamento agora. Tente de novo em instantes.");
   }
   redirect(destino);
 }

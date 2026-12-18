@@ -4,7 +4,7 @@ import { meuVip } from "@/lib/vip";
 import { SoVip } from "@/components/SoVip";
 import { candidatar } from "./actions";
 
-type Oportunidade = { id: string; titulo: string; marca: string; descricao: string; bairro: string | null; criado_em: string; me_candidatei: boolean; marca_instagram?: string | null };
+type Oportunidade = { id: string; titulo: string; marca: string; descricao: string; bairro: string | null; criado_em: string; me_candidatei: boolean; marca_instagram?: string | null; destaque?: boolean; selo?: boolean };
 
 export default async function Oportunidades({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {
   const { erro } = await searchParams;
@@ -37,7 +37,9 @@ export default async function Oportunidades({ searchParams }: { searchParams: Pr
       {lista.map((o) => (
         <div key={o.id} className="glass space-y-2 p-5">
           <div className="flex flex-wrap items-center gap-2">
+            {o.destaque && <span className="stk stk-v text-xs">★ Destaque</span>}
             <span className="stk text-xs">{o.marca}</span>
+            {o.selo && <span className="stk stk-w text-xs">Marca parceira</span>}
             {o.marca_instagram && (
               <a href={`https://instagram.com/${o.marca_instagram}`} target="_blank" rel="noopener noreferrer" className="stk stk-v text-xs">@{o.marca_instagram} · verificada</a>
             )}
