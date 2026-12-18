@@ -14,6 +14,7 @@ import { BloquearDenunciar } from "@/components/Denunciar";
 import type { Social } from "@/lib/social";
 import { meuParceiro, type MidiaKit } from "@/lib/marcas";
 import { KitMarca } from "./KitMarca";
+import { meuVip } from "@/lib/vip";
 
 type Props = { params: Promise<{ instagram: string }>; searchParams?: Promise<{ erro?: string }> };
 
@@ -68,6 +69,7 @@ export default async function PaginaPerfil({ params, searchParams }: Props) {
     rpcLista<Social>(supabase, "social_perfil", { p_profile: perfil.id }),
   ]);
   const { data: ehVip } = await supabase.rpc("eh_vip", { p_user: perfil.id });
+  const souVip = logado && !proprio ? (await meuVip(supabase, true)).ativo : false;
   // Mídia kit: a função só devolve algo para marca aprovada ou admin
   const { data: kits } = logado && !proprio ? await rpcLista<MidiaKit>(supabase, "midia_kit_de", { p_profile: perfil.id }) : { data: null };
   const kit = kits?.[0];
@@ -133,7 +135,7 @@ export default async function PaginaPerfil({ params, searchParams }: Props) {
               <p className="mt-3 text-xs font-semibold">Este perfil não está no catálogo. Só membros VIP com mídia kit recebem propostas.</p>
             )
           ) : (
-            <AcoesPerfil perfilId={perfil.id} nome={perfil.nome} social={social} logado={logado} proprio={proprio} volta={volta} />
+            <AcoesPerfil perfilId={perfil.id} nome={perfil.nome} social={social} logado={logado} proprio={proprio} volta={volta} vip={souVip} />
           )}
           <CopiarLink url={`${site}/p/${perfil.instagram}`} />
         </div>

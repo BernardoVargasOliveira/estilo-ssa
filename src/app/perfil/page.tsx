@@ -60,7 +60,7 @@ export default async function MeuPerfil({ searchParams }: { searchParams: Promis
           {vip.ativo ? (
             <p className="text-sm font-semibold"><span className="stk stk-v mr-2">VIP</span> {validadeVip(vip)} · <Link href="/sugestoes" className="underline">perfis para você</Link> · <Link href="/oportunidades" className="underline">oportunidades</Link></p>
           ) : (
-            <p className="text-sm font-semibold">Grátis. Com o VIP ({PLANOS.mensal.texto} por 30 dias ou {PLANOS.vitalicio.texto} vitalício) você vê o ranking inteiro, quem está perto e quem curtiu você.</p>
+            <p className="text-sm font-semibold">Grátis. Com o VIP ({PLANOS.mensal.texto} por 30 dias ou {PLANOS.vitalicio.texto} vitalício) você vê o ranking inteiro, conversa no chat, abre o perfil de quem está perto e vê quem curtiu você.</p>
           )}
         </div>
         <Link href="/vip" className="pill pill-sm pw">{vip.vitalicio ? "VIP" : vip.ativo ? "Somar dias" : "Ser VIP"}</Link>
@@ -114,7 +114,9 @@ export default async function MeuPerfil({ searchParams }: { searchParams: Promis
             <p className="text-sm font-semibold">
               {perfil.aceita_pedidos === false
                 ? "Desligado: ninguém pode te pedir para conversar."
-                : "Ligado: quem tem perfil aprovado pode te pedir. O chat só abre se você aceitar."}
+                : vip.ativo
+                  ? "Ligado: quem tem VIP pode te pedir. O chat só abre se você aceitar."
+                  : "Ligado: você recebe pedidos, mas para aceitar e conversar precisa do VIP."}
             </p>
           </div>
           <form action={mudarPedidos}>

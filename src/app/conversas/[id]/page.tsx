@@ -7,6 +7,7 @@ import { Avatar } from "@/components/Avatar";
 import { BloquearDenunciar } from "@/components/Denunciar";
 import type { Conversa, Mensagem } from "@/lib/social";
 import { Chat } from "./Chat";
+import { meuVip } from "@/lib/vip";
 
 export const metadata = { title: "Conversa · Estilo SSA" };
 
@@ -55,7 +56,7 @@ export default async function PaginaConversa({ params }: { params: Promise<{ id:
 
       {error && <p className="glass p-4 text-sm font-bold">Erro ao carregar mensagens: {error.message}</p>}
 
-      <Chat conexaoId={id} eu={user.id} nome={c.nome} iniciais={(mensagens ?? []).reverse()} ativo={c.outro_ativo} tinhaNaoLidas={c.nao_lidas > 0} />
+      <Chat conexaoId={id} eu={user.id} nome={c.nome} iniciais={(mensagens ?? []).reverse()} ativo={c.outro_ativo} tinhaNaoLidas={c.nao_lidas > 0} podeEnviar={(await meuVip(supabase, true)).ativo} />
 
       <p className="text-center text-xs font-semibold opacity-90">
         Seja gentil. Nunca envie dinheiro, senhas ou documentos. Se algo te incomodar, bloqueie ou denuncie.

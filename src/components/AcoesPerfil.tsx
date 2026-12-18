@@ -14,6 +14,7 @@ export function AcoesPerfil({
   logado,
   proprio,
   volta,
+  vip = true,
 }: {
   perfilId: string;
   nome: string;
@@ -21,6 +22,7 @@ export function AcoesPerfil({
   logado: boolean;
   proprio: boolean;
   volta: string;
+  vip?: boolean; // conversar no chat é do VIP
 }) {
   const router = useRouter();
   const [sigo, setSigo] = useState(social.sigo);
@@ -85,7 +87,13 @@ export function AcoesPerfil({
   }
 
   let botaoConversa: React.ReactNode;
-  if (conexao === "aceita" && social.conexao_id) {
+  if (logado && !vip && conexao !== "aceita" && conexao !== "bloqueei" && conexao !== "fechado") {
+    botaoConversa = (
+      <Link href="/vip" className="pill py flex-1">
+        {conexao === "recebido" ? `💬 ${nome} quer conversar · Aceitar com o VIP` : "💬 Conversar é do VIP"}
+      </Link>
+    );
+  } else if (conexao === "aceita" && social.conexao_id) {
     botaoConversa = <Link href={`/conversas/${social.conexao_id}`} className="pill py flex-1">💬 Abrir conversa</Link>;
   } else if (conexao === "aceita") {
     botaoConversa = <Link href="/conversas" className="pill py flex-1">💬 Abrir conversa</Link>;

@@ -15,7 +15,7 @@ export function planoPeloValor(valor: number) {
 }
 
 // Quantos perfis do ranking quem não é VIP vê
-export const TOP_GRATIS = 3;
+export const TOP_GRATIS = 5;
 // Votos por dia no plano grátis (também é quantos votos de cada pessoa contam para o ranking oficial)
 export const VOTOS_GRATIS = 30;
 

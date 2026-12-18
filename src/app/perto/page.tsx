@@ -5,16 +5,15 @@ import { rpcLista } from "@/lib/dados";
 import { urlFoto } from "@/lib/fotos";
 import { CATEGORIAS, lerCategoria, type ChaveCategoria } from "@/lib/constantes";
 import { Avatar } from "@/components/Avatar";
-import { SoVip } from "@/components/SoVip";
-import { meuVip } from "@/lib/vip";
 import { Controles } from "./Controles";
+import { meuVip } from "@/lib/vip";
 
 export const metadata = { title: "Perto de mim · Estilo SSA" };
 
 type Perto = {
   id: string;
   nome: string;
-  instagram: string;
+  instagram: string | null;
   bairro: string;
   categoria: string;
   capa: string | null;
@@ -31,16 +30,12 @@ export default async function PertoDeMim({ searchParams }: { searchParams: Promi
   } = await supabase.auth.getUser();
   if (!user) redirect("/entrar?volta=/perto");
 
-  const vip = await meuVip(supabase, true);
-  if (!vip.ativo) {
-    return <SoVip titulo="Perto de mim" texto="Com o VIP você vê quem está com estilo aqui pertinho, só entre quem também quis aparecer." logado volta="/perto" />;
-  }
-
   const [{ data: perfil }, { data: ligadoAte }] = await Promise.all([
     supabase.from("profiles").select("status").eq("id", user.id).maybeSingle<{ status: string }>(),
     supabase.rpc("minha_localizacao"),
   ]);
   const aprovado = perfil?.status === "aprovado";
+  const vip = await meuVip(supabase, true);
   const ate = (ligadoAte as string | null) ?? null;
 
   const { data: lista, error } =
@@ -84,23 +79,38 @@ export default async function PertoDeMim({ searchParams }: { searchParams: Promi
             </p>
           )}
 
+          {!vip.ativo && !!lista?.length && (
+            <Link href="/vip" className="glass block p-4 text-sm font-semibold">
+              Você vê quem está por perto. Para abrir o perfil e chamar no chat, <span className="underline">vire VIP</span>.
+            </Link>
+          )}
+
           {[...grupos.entries()].map(([faixa, pessoas]) => (
             <section key={faixa} className="space-y-2">
               <h2 className="disp text-3xl">
                 <span className="stk">{faixa}</span>
               </h2>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {pessoas.map((p) => (
-                  <Link key={p.id} href={`/p/${p.instagram}`} className="glass rk flex items-center gap-3 p-3">
-                    <Avatar url={p.capa ? urlFoto(p.capa) : undefined} alt={p.nome} size={64} />
-                    <div className="min-w-0">
-                      <div className="truncate text-lg font-extrabold">{p.nome}</div>
-                      <div className="text-xs font-semibold">
-                        @{p.instagram} · {p.bairro}
+                {pessoas.map((p) => {
+                  const dentro = (
+                    <>
+                      <Avatar url={p.capa ? urlFoto(p.capa) : undefined} alt={p.nome} size={64} />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-lg font-extrabold">{p.nome}</div>
+                        <div className="text-xs font-semibold">{p.instagram ? `@${p.instagram} · ` : ""}{p.bairro}</div>
                       </div>
-                    </div>
-                  </Link>
-                ))}
+                    </>
+                  );
+                  // Grátis vê quem está perto, mas abrir o perfil e chamar no chat é do VIP
+                  return p.instagram ? (
+                    <Link key={p.id} href={`/p/${p.instagram}`} className="glass rk flex items-center gap-3 p-3">{dentro}</Link>
+                  ) : (
+                    <Link key={p.id} href="/vip" className="glass flex items-center gap-3 p-3">
+                      {dentro}
+                      <span className="stk stk-v shrink-0 text-xs">VIP</span>
+                    </Link>
+                  );
+                })}
               </div>
             </section>
           ))}

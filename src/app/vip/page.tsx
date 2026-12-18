@@ -10,12 +10,12 @@ type Props = { searchParams: Promise<{ voltou?: string; erro?: string }> };
 const LINHAS: [string, string, string][] = [
   ["Ranking", `Só o top ${TOP_GRATIS}`, "Completo e por bairro"],
   ["Votar nos duelos", `${VOTOS_GRATIS} por dia`, "Sem limite"],
-  ["Quem está perto e usa o app", "—", "Sim"],
+  ["Quem está perto e usa o app", "Só a lista", "Lista e perfil"],
   ["Perfis sugeridos para você", "—", "Sim"],
   ["Oportunidades de marcas e promoters", "—", "Sim"],
   ["Ver quem curtiu seus looks", "Só o total", "Nome e perfil"],
-  ["Pedidos de conversa", "3 por dia", "20 por dia"],
-  ["Curtir, seguir, responder conversas", "Sim", "Sim"],
+  ["Conversar no chat (pedir, aceitar, mandar mensagem)", "—", "Sim, até 20 pedidos por dia"],
+  ["Curtir e seguir", "Sim", "Sim"],
   ["Selo VIP no seu perfil", "—", "Sim"],
 ];
 
@@ -74,7 +74,7 @@ export default async function Vip({ searchParams }: Props) {
         <h1 className="disp glow mt-3 text-7xl sm:text-8xl">
           Seja <span className="text-sol">VIP</span>
         </h1>
-        <p className="mt-3 text-lg font-semibold">Ranking inteiro, quem está perto, votos sem limite e propostas de marcas.</p>
+        <p className="mt-3 text-lg font-semibold">Ranking inteiro, chat, perfis de quem está perto, votos sem limite e propostas de marcas.</p>
       </div>
 
       {aviso && <p className="glass p-4 text-center font-bold">{aviso}</p>}

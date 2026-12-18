@@ -1,10 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { desbloquear, responderPedido } from "@/app/social-actions";
 
-export function BotoesPedido({ conexaoId }: { conexaoId: string }) {
+export function BotoesPedido({ conexaoId, vip = true }: { conexaoId: string; vip?: boolean }) {
   const router = useRouter();
   const [erro, setErro] = useState<string>();
   const [pendente, start] = useTransition();
@@ -22,9 +23,13 @@ export function BotoesPedido({ conexaoId }: { conexaoId: string }) {
   return (
     <div className="flex flex-col items-end gap-1">
       <div className="flex gap-2">
-        <button type="button" disabled={pendente} onClick={() => responder(true)} className="pill pill-sm py disabled:opacity-60">
-          Aceitar
-        </button>
+        {vip ? (
+          <button type="button" disabled={pendente} onClick={() => responder(true)} className="pill pill-sm py disabled:opacity-60">
+            Aceitar
+          </button>
+        ) : (
+          <Link href="/vip" className="pill pill-sm py">Aceitar com o VIP</Link>
+        )}
         <button type="button" disabled={pendente} onClick={() => responder(false)} className="pill pill-sm po disabled:opacity-60">
           Recusar
         </button>
